@@ -123,10 +123,15 @@ dialog::backdrop{background:rgb(8 8 10 / .92)}
 .vframe{flex:0 0 calc((100% - 36px) / 4.3);padding:0;border:0;background:var(--panel);cursor:zoom-in;scroll-snap-align:start;position:relative}
 .vframe img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;transition:transform .35s ease}
 .vframe:hover img{transform:scale(1.02)}
+.vcard{flex:0 0 calc((100% - 36px) / 4.3);scroll-snap-align:start;gap:0}
+.vcard .frame{aspect-ratio:9/16}
+.vcard .cap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.vcard .frame::after{content:"Watch reel";position:absolute;left:10px;right:auto;top:auto;bottom:10px;z-index:3;width:auto;height:auto;border:0;opacity:1;padding:6px 10px;background:var(--finder);color:var(--ink);font:500 11px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.vcard .frame::before{display:none}
 .player.still{aspect-ratio:auto;width:min(100%,calc(82vh * 9 / 16));height:auto;margin-inline:auto}
 .player.still img{display:block;width:100%;height:auto}
-@media (max-width:860px){.vframe{flex-basis:calc((100% - 24px) / 2.6)}}
-@media (max-width:520px){.vframe{flex-basis:62%}}
+@media (max-width:860px){.vcard,.vframe{flex-basis:calc((100% - 24px) / 2.6)}}
+@media (max-width:520px){.vcard,.vframe{flex-basis:62%}}
 .player.tall{aspect-ratio:auto;width:min(100%,calc(78vh * 9 / 16));height:min(78vh,760px);margin-inline:auto}
 .player.tall.ig{width:min(100%,420px);background:#fff}
 .fallback{position:relative;display:block;width:100%;height:100%;color:var(--paper)}
@@ -178,6 +183,9 @@ dialog::backdrop{background:rgb(8 8 10 / .92)}
 <div class="head"><span class="eyebrow">Social content · Cinematography &amp; color</span><h2>Kadmon</h2></div>
 <div class="carousel"><div class="cbar"><span class="cbtns"><button type="button" class="prev" aria-label="Previous frames">&larr;</button><button type="button" class="next" aria-label="Next frames">&rarr;</button></span></div>
 <div class="reel vreel" tabindex="0" aria-label="Frames from the Kadmon shoot, scroll sideways">
+<a class="card vcard" href="https://www.instagram.com/p/Df41G4muLYk/" target="_blank" rel="noopener" data-embed="https://www.instagram.com/p/Df41G4muLYk/embed/" data-title="Antelopes" data-host="Instagram" data-tall="1">
+<span class="frame"><img src="images/kadmon/antelopes.jpg?v=1795784900" alt="" loading="lazy"><span class="play" aria-hidden="true"></span></span>
+<span class="cap"><span class="ttl">Antelopes</span><span class="note">KADMON (Live) · Instagram reel</span></span></a>
 <button type="button" class="vframe" aria-label="Enlarge frame 1"><img src="images/kadmon/kadmon-01.jpg" alt="Frame 1 from the Kadmon shoot" width="810" height="1440" loading="lazy"></button><button type="button" class="vframe" aria-label="Enlarge frame 2"><img src="images/kadmon/kadmon-02.jpg" alt="Frame 2 from the Kadmon shoot" width="810" height="1440" loading="lazy"></button><button type="button" class="vframe" aria-label="Enlarge frame 3"><img src="images/kadmon/kadmon-03.jpg" alt="Frame 3 from the Kadmon shoot" width="810" height="1440" loading="lazy"></button><button type="button" class="vframe" aria-label="Enlarge frame 4"><img src="images/kadmon/kadmon-04.jpg" alt="Frame 4 from the Kadmon shoot" width="810" height="1440" loading="lazy"></button><button type="button" class="vframe" aria-label="Enlarge frame 5"><img src="images/kadmon/kadmon-05.jpg" alt="Frame 5 from the Kadmon shoot" width="810" height="1440" loading="lazy"></button><button type="button" class="vframe" aria-label="Enlarge frame 6"><img src="images/kadmon/kadmon-06.jpg" alt="Frame 6 from the Kadmon shoot" width="810" height="1440" loading="lazy"></button><button type="button" class="vframe" aria-label="Enlarge frame 7"><img src="images/kadmon/kadmon-07.jpg" alt="Frame 7 from the Kadmon shoot" width="810" height="1440" loading="lazy"></button><button type="button" class="vframe" aria-label="Enlarge frame 8"><img src="images/kadmon/kadmon-08.jpg" alt="Frame 8 from the Kadmon shoot" width="810" height="1440" loading="lazy"></button>
 </div></div>
 </div></section>

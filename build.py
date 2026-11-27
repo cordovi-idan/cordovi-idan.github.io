@@ -64,6 +64,10 @@ for p in ALLIN_PODCAST + SSA + COMMERCIALS + CORPORATE + FORMATS + FILMS:
     if p["host"] != "Instagram":
         p["thumb"] = f"images/thumbs/{p['url'].rstrip('/').split('v=')[-1].split('/')[-1]}.jpg"
 
+KADMON_REEL = ig("Antelopes", "Df41G4muLYk", "images/kadmon/antelopes.jpg", "KADMON (Live) · Instagram reel")
+KADMON_REEL["url"] = "https://www.instagram.com/p/Df41G4muLYk/"
+KADMON_REEL["embed"] = "https://www.instagram.com/p/Df41G4muLYk/embed/"
+
 def card(p):
     src = p["thumb"]
     if src.startswith("images/"):  # version local files so browsers fetch updated images
@@ -186,10 +190,15 @@ dialog::backdrop{background:rgb(8 8 10 / .92)}
 .vframe{flex:0 0 calc((100% - 36px) / 4.3);padding:0;border:0;background:var(--panel);cursor:zoom-in;scroll-snap-align:start;position:relative}
 .vframe img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;transition:transform .35s ease}
 .vframe:hover img{transform:scale(1.02)}
+.vcard{flex:0 0 calc((100% - 36px) / 4.3);scroll-snap-align:start;gap:0}
+.vcard .frame{aspect-ratio:9/16}
+.vcard .cap{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.vcard .frame::after{content:"Watch reel";position:absolute;left:10px;right:auto;top:auto;bottom:10px;z-index:3;width:auto;height:auto;border:0;opacity:1;padding:6px 10px;background:var(--finder);color:var(--ink);font:500 11px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.vcard .frame::before{display:none}
 .player.still{aspect-ratio:auto;width:min(100%,calc(82vh * 9 / 16));height:auto;margin-inline:auto}
 .player.still img{display:block;width:100%;height:auto}
-@media (max-width:860px){.vframe{flex-basis:calc((100% - 24px) / 2.6)}}
-@media (max-width:520px){.vframe{flex-basis:62%}}
+@media (max-width:860px){.vcard,.vframe{flex-basis:calc((100% - 24px) / 2.6)}}
+@media (max-width:520px){.vcard,.vframe{flex-basis:62%}}
 .player.tall{aspect-ratio:auto;width:min(100%,calc(78vh * 9 / 16));height:min(78vh,760px);margin-inline:auto}
 .player.tall.ig{width:min(100%,420px);background:#fff}
 .fallback{position:relative;display:block;width:100%;height:100%;color:var(--paper)}
@@ -293,6 +302,7 @@ HTML = f"""<!doctype html>
 <div class="head"><span class="eyebrow">Social content · Cinematography &amp; color</span><h2>Kadmon</h2></div>
 <div class="carousel"><div class="cbar"><span class="cbtns"><button type="button" class="prev" aria-label="Previous frames">&larr;</button><button type="button" class="next" aria-label="Next frames">&rarr;</button></span></div>
 <div class="reel vreel" tabindex="0" aria-label="Frames from the Kadmon shoot, scroll sideways">
+{card(KADMON_REEL).replace('class="card"', 'class="card vcard"', 1)}
 {"".join(f'<button type="button" class="vframe" aria-label="Enlarge frame {n + 1}"><img src="{k}" alt="Frame {n + 1} from the Kadmon shoot" width="810" height="1440" loading="lazy"></button>' for n, k in enumerate(KADMON))}
 </div></div>
 </div></section>
