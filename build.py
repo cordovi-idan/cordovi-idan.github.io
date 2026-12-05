@@ -68,7 +68,6 @@ KADMON_REEL = ig("Antelopes", "Df41G4muLYk", "images/kadmon/antelopes.jpg", "KAD
 KADMON_REEL["url"] = "https://www.instagram.com/p/Df41G4muLYk/"
 KADMON_REEL["embed"] = "https://www.instagram.com/p/Df41G4muLYk/embed/"
 
-CC_STILLS = ["images/cc/cc-inbal.jpg", "images/cc/cc-inbar.jpg", "images/cc/cc-roy-1.jpg", "images/cc/cc-roy-2.jpg"]  # podcast stills
 
 def card(p):
     src = p["thumb"]
@@ -201,6 +200,9 @@ dialog::backdrop{background:rgb(8 8 10 / .92)}
 .player.still img{display:block;width:100%;height:auto}
 .player.still.wide{width:100%}
 .pstills{margin-top:32px}
+.collage{display:block;width:100%;background:none}
+.collage img{aspect-ratio:1680/760;object-fit:contain}
+.collage:hover img{transform:none}
 .shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .wframe{padding:0;border:0;background:var(--panel);cursor:zoom-in;position:relative;overflow:hidden}
 .wframe img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .35s ease}
@@ -308,10 +310,7 @@ HTML = f"""<!doctype html>
 <section id="all-in"><div class="wrap">
 <div class="head"><span class="eyebrow">Podcasts and live sessions · Camera, edit &amp; color</span><h2>All in Podcasts</h2></div>
 {carousel([ALLIN_LIVE[0], ALLIN_PODCAST[0]] + ALLIN_LIVE[1:], "All in Podcasts")}
-<div class="carousel pstills"><div class="cbar"><span class="cbtns"><button type="button" class="prev" aria-label="Previous stills">&larr;</button><button type="button" class="next" aria-label="Next stills">&rarr;</button></span></div>
-<div class="reel vreel" tabindex="0" aria-label="Podcast stills, scroll sideways">
-{"".join(f'<button type="button" class="vframe" data-title="All in Podcasts" aria-label="Enlarge still {n + 1}"><img src="{k}" alt="Still from an All in podcast production" width="720" height="1280" loading="lazy"></button>' for n, k in enumerate(CC_STILLS))}
-</div></div>
+<button type="button" class="wframe pstills collage" data-title="All in Podcasts" aria-label="Enlarge podcast collage"><img src="images/cc/podcast-collage.jpg" alt="Collage of three podcast guests at the All in studio" width="1680" height="760" loading="lazy"></button>
 </div></section>
 
 <section id="kadmon"><div class="wrap">
