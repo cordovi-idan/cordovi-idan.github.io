@@ -68,6 +68,14 @@ KADMON_REEL = ig("Antelopes", "Df41G4muLYk", "images/kadmon/antelopes.jpg", "KAD
 KADMON_REEL["url"] = "https://www.instagram.com/p/Df41G4muLYk/"
 KADMON_REEL["embed"] = "https://www.instagram.com/p/Df41G4muLYk/embed/"
 
+def li_reel(title, urn, url, thumb, note):
+    return dict(t=title, note=note, url=url, embed=f"https://www.linkedin.com/embed/feed/update/urn:li:ugcPost:{urn}", thumb=thumb, host="LinkedIn", tall=True)
+CC_REELS = [
+ li_reel("Creatives & Conversions TLV · Roy Naar", "7325064594803027969", "https://lnkd.in/p/d9Ee4XfR", "images/cc/cc-inbal.jpg", "Event promo · LinkedIn"),
+ li_reel("Creatives & Conversions TLV · Inbar", "7330101277458173952", "https://lnkd.in/p/d8Zyb5Ay", "images/cc/cc-inbar.jpg", "Event promo · LinkedIn"),
+]
+CC_STILLS = ["images/cc/cc-roy-1.jpg", "images/cc/cc-roy-2.jpg"]
+
 def card(p):
     src = p["thumb"]
     if src.startswith("images/"):  # version local files so browsers fetch updated images
@@ -257,7 +265,7 @@ document.querySelectorAll('.wframe').forEach(b=>b.addEventListener('click',()=>{
   t.textContent=b.dataset.title;ext.hidden=true;box.classList.remove('tall','ig');box.classList.add('still','wide');box.replaceChildren(i);d.showModal()}));
 document.querySelectorAll('.vframe').forEach(b=>b.addEventListener('click',()=>{
   const i=new Image();i.src=b.querySelector('img').src;i.alt=b.querySelector('img').alt;
-  t.textContent='Kadmon';ext.hidden=true;box.classList.remove('tall','ig','wide');box.classList.add('still');box.replaceChildren(i);d.showModal()}));
+  t.textContent=b.dataset.title||'Kadmon';ext.hidden=true;box.classList.remove('tall','ig','wide');box.classList.add('still');box.replaceChildren(i);d.showModal()}));
 const copy=document.getElementById('copy');
 copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('cordovi.idan@gmail.com');copy.textContent='Email copied'}catch(_){copy.textContent='cordovi.idan@gmail.com'}});
 """
@@ -312,7 +320,16 @@ HTML = f"""<!doctype html>
 <div class="carousel"><div class="cbar"><span class="cbtns"><button type="button" class="prev" aria-label="Previous frames">&larr;</button><button type="button" class="next" aria-label="Next frames">&rarr;</button></span></div>
 <div class="reel vreel" tabindex="0" aria-label="Frames from the Kadmon shoot, scroll sideways">
 {card(KADMON_REEL).replace('class="card"', 'class="card vcard"', 1)}
-{"".join(f'<button type="button" class="vframe" aria-label="Enlarge frame {n + 1}"><img src="{k}" alt="Frame {n + 1} from the Kadmon shoot" width="810" height="1440" loading="lazy"></button>' for n, k in enumerate(KADMON))}
+{"".join(f'<button type="button" class="vframe" data-title="Kadmon" aria-label="Enlarge frame {n + 1}"><img src="{k}" alt="Frame {n + 1} from the Kadmon shoot" width="810" height="1440" loading="lazy"></button>' for n, k in enumerate(KADMON))}
+</div></div>
+</div></section>
+
+<section id="cc"><div class="wrap">
+<div class="head"><span class="eyebrow">Event promos · Growth Marketing Pros &amp; Deeep Social</span><h2>Creatives &amp; Conversions TLV</h2></div>
+<div class="carousel"><div class="cbar"><span class="cbtns"><button type="button" class="prev" aria-label="Previous">&larr;</button><button type="button" class="next" aria-label="Next">&rarr;</button></span></div>
+<div class="reel vreel" tabindex="0" aria-label="Creatives &amp; Conversions TLV promos, scroll sideways">
+{"".join(card(p).replace('class="card"', 'class="card vcard"', 1) for p in CC_REELS)}
+{"".join(f'<button type="button" class="vframe" data-title="Creatives &amp; Conversions TLV" aria-label="Enlarge still {n + 1}"><img src="{k}" alt="Still {n + 1} from the Creatives &amp; Conversions TLV promos" width="720" height="1280" loading="lazy"></button>' for n, k in enumerate(CC_STILLS))}
 </div></div>
 </div></section>
 
