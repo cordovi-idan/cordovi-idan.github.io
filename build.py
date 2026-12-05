@@ -197,6 +197,12 @@ dialog::backdrop{background:rgb(8 8 10 / .92)}
 .vcard .frame::before{display:none}
 .player.still{aspect-ratio:auto;width:min(100%,calc(82vh * 9 / 16));height:auto;margin-inline:auto}
 .player.still img{display:block;width:100%;height:auto}
+.player.still.wide{width:100%}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.wframe{padding:0;border:0;background:var(--panel);cursor:zoom-in;position:relative;overflow:hidden}
+.wframe img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .35s ease}
+.wframe:hover img{transform:scale(1.02)}
+@media (max-width:520px){.shots{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){.vcard,.vframe{flex-basis:calc((100% - 24px) / 2.6)}}
 @media (max-width:520px){.vcard,.vframe{flex-basis:62%}}
 .player.tall{aspect-ratio:auto;width:min(100%,calc(78vh * 9 / 16));height:min(78vh,760px);margin-inline:auto}
@@ -214,7 +220,7 @@ JS = r"""
 const d=document.getElementById('player'),box=d.querySelector('.player'),t=d.querySelector('strong'),ext=d.querySelector('a');
 document.querySelectorAll('.card[data-embed]').forEach(c=>c.addEventListener('click',ev=>{
   if(ev.metaKey||ev.ctrlKey||ev.shiftKey)return;ev.preventDefault();
-  t.textContent=c.dataset.title;ext.hidden=false;box.classList.remove('still');ext.href=c.href;ext.textContent='Open on '+c.dataset.host;
+  t.textContent=c.dataset.title;ext.hidden=false;box.classList.remove('still','wide');ext.href=c.href;ext.textContent='Open on '+c.dataset.host;
   const f=document.createElement('iframe');f.src=c.dataset.embed;f.title=c.dataset.title;f.allow='autoplay; fullscreen; picture-in-picture';f.allowFullscreen=true;
   box.classList.toggle('tall',!!c.dataset.tall);box.classList.toggle('ig',c.dataset.host==='Instagram');
   box.replaceChildren(f);d.showModal();
@@ -246,9 +252,12 @@ document.querySelectorAll('.carousel').forEach(c=>{
   const play=()=>{clearInterval(timer);if(still){h.classList.add('paused');return}timer=setInterval(()=>go(i+1),6000)};
   tk.forEach((b,k)=>b.addEventListener('click',()=>{go(k);play()}));
   document.addEventListener('visibilitychange',()=>document.hidden?clearInterval(timer):play());play();})();
+document.querySelectorAll('.wframe').forEach(b=>b.addEventListener('click',()=>{
+  const i=new Image();i.src=b.querySelector('img').src;i.alt=b.querySelector('img').alt;
+  t.textContent=b.dataset.title;ext.hidden=true;box.classList.remove('tall','ig');box.classList.add('still','wide');box.replaceChildren(i);d.showModal()}));
 document.querySelectorAll('.vframe').forEach(b=>b.addEventListener('click',()=>{
   const i=new Image();i.src=b.querySelector('img').src;i.alt=b.querySelector('img').alt;
-  t.textContent='Kadmon';ext.hidden=true;box.classList.remove('tall','ig');box.classList.add('still');box.replaceChildren(i);d.showModal()}));
+  t.textContent='Kadmon';ext.hidden=true;box.classList.remove('tall','ig','wide');box.classList.add('still');box.replaceChildren(i);d.showModal()}));
 const copy=document.getElementById('copy');
 copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('cordovi.idan@gmail.com');copy.textContent='Email copied'}catch(_){copy.textContent='cordovi.idan@gmail.com'}});
 """
@@ -305,6 +314,15 @@ HTML = f"""<!doctype html>
 {card(KADMON_REEL).replace('class="card"', 'class="card vcard"', 1)}
 {"".join(f'<button type="button" class="vframe" aria-label="Enlarge frame {n + 1}"><img src="{k}" alt="Frame {n + 1} from the Kadmon shoot" width="810" height="1440" loading="lazy"></button>' for n, k in enumerate(KADMON))}
 </div></div>
+</div></section>
+
+<section id="grow"><div class="wrap">
+<div class="head"><span class="eyebrow">Live webinar production · Camera, edit &amp; graphics</span><h2>Grow Webinar</h2>
+<p class="lede">A full webinar package for Grow: two-camera shoot, screen recording, animated graphics and lower thirds, and the final edit.</p></div>
+<div class="shots">
+<button type="button" class="wframe" data-title="Grow Webinar" aria-label="Enlarge: hosts on camera"><img src="images/grow/grow-1.jpg" alt="Grow Webinar: the two hosts on a split screen with the Grow branding" width="1600" height="900" loading="lazy"></button>
+<button type="button" class="wframe" data-title="Grow Webinar" aria-label="Enlarge: product demo"><img src="images/grow/grow-2.jpg" alt="Grow Webinar: live demo of the Grow payment page builder" width="1600" height="900" loading="lazy"></button>
+</div>
 </div></section>
 
 <section id="who-cares"><div class="wrap">
