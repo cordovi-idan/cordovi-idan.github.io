@@ -570,7 +570,7 @@ test('the pages carry the address they are served from, whatever the domain', as
   }
   assert.match(await (await shop.fetch('/s/atrium/en')).text(), /<html lang="en">.*Atrium.*\/en#p-atrium/s);
   assert.match(await (await shop.fetch('/s/atrium')).text(), /dir="rtl".*אטריום.*\/#p-atrium/s);
-  for (const path of ['server/index.js', 'wrangler.jsonc', 'package.json', 'README.md', 'test/shop.test.js', '.dev.vars.example', 'node_modules/wrangler/package.json']) assert.equal((await shop.fetch('/' + path)).status, 404, path + ' stays off the site');
+  for (const path of ['server/index.js', 'wrangler.jsonc', 'package.json', 'README.md', 'test/shop.test.js', 'package-lock.json', '.dev.vars.example', '.gitignore', '.git/HEAD', '.git/config', 'node_modules/wrangler/package.json']) assert.equal((await shop.fetch('/' + path)).status, 404, path + ' stays off the site');
 });
 
 test('password guessing is stopped', async () => {
