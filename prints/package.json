@@ -9,12 +9,5 @@
   },
   "devDependencies": {
     "wrangler": "4.177.0"
-  },
-  "cloudflare": {
-    "bindings": {
-      "ADMIN_PASSWORD": {
-        "description": "סיסמה למסך הניהול, 12 תווים לפחות. היא גם מצפינה את המפתחות."
-      }
-    }
   }
 }

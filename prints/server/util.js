@@ -6,9 +6,9 @@ export const id = (n = 16) => b64(crypto.getRandomValues(new Uint8Array(n)));
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
-/** An error whose Hebrew message is safe to show to the person who caused it. */
+/** An error that is safe to show to the person who caused it. What a customer may meet comes as [Hebrew, English]; the admin screen is in Hebrew only. */
 export class Refuse extends Error {
-  constructor(message, status = 400, extra = {}) { super(message); this.status = status; this.extra = extra; }
+  constructor(words, status = 400, extra = {}) { const [he, en] = [words].flat(); super(he); this.en = en; this.status = status; this.extra = extra; }
 }
 
 async function hmacKey(secret) {

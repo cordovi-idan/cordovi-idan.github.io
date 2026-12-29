@@ -7,9 +7,13 @@
 <meta name="description" content="צילומים של עידן קורדובי, מודפסים וממוסגרים עם פספרטו לבן, עם משלוח עד הבית.">
 <meta property="og:title" content="Cordovi Prints">
 <meta property="og:description" content="צילומים ממוסגרים עם פספרטו לבן, עד הבית.">
-<meta property="og:image" content="https://cordovi-idan.github.io/prints/img/og.jpg">
+<meta property="og:image" content="/img/og.jpg">
+<meta property="og:url" content="/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
+<link rel="canonical" href="/">
+<link rel="alternate" hreflang="he" href="/">
+<link rel="alternate" hreflang="en" href="/en">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/miriam-he.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,6 +28,7 @@
     <span>Cordovi Prints</span>
   </a>
   <nav aria-label="ראשי"><a href="#gallery">התמונות</a><a href="#framing">המסגור</a><a href="#questions">שאלות</a></nav>
+  <a class="lang" href="en.html" hreflang="en" lang="en" aria-label="English" data-lang><span>English</span><span>EN</span></a>
   <button class="bag" id="bag" type="button">סל <span id="count">0</span></button>
 </header>
 
@@ -41,6 +46,7 @@
     <div class="top">
       <h2 id="gh">התמונות</h2>
       <fieldset class="filter" id="filter"><legend class="sr">סינון</legend></fieldset>
+      <div id="to"></div>
     </div>
     <div class="wall" id="wall"></div>
   </section>
@@ -67,10 +73,11 @@
       </ol>
     </div>
     <div>
-      <details open><summary>מה כלול במחיר?</summary><p>ההדפס, הפספרטו, המסגרת, האריזה והמשלוח בישראל. אין תוספות בקופה.</p></details>
+      <details open><summary>מה כלול במחיר?</summary><p>ההדפס, הפספרטו, המסגרת, האריזה והמשלוח. אין תוספות בקופה.</p></details>
+      <details><summary>לאן אתם שולחים?</summary><p><span id="where"></span> המחיר מוצג במטבע של המדינה שבוחרים.</p></details>
       <details><summary>המידה היא של התמונה או של המסגרת?</summary><p>של המסגרת. מסגרת 50&lrm;×&lrm;70 ס״מ מכילה צילום של 40&lrm;×&lrm;60 ס״מ ופספרטו של 5 ס״מ מכל צד. ליד כל מידה כתוב גם גודל הצילום.</p></details>
       <details><summary>מה קורה אם התמונה הגיעה פגומה?</summary><p>שולחים לנו צילום של הנזק תוך 7 ימים, ואנחנו שולחים תמונה חדשה בלי עלות.</p></details>
-      <details><summary>אפשר להתחרט?</summary><p>כן. אפשר לבטל עד 14 יום מקבלת התמונה, לפי <a href="terms.html#cancel">תנאי הביטול</a>.</p></details>
+      <details><summary>אפשר להתחרט?</summary><p>כן. אפשר לבטל עד 14 יום מקבלת התמונה, לפי <a href="terms.html#cancel">תנאי הביטול</a>. מבטלים ב<a href="#cancel">טופס קצר</a>, ואישור מגיע מיד למייל.</p></details>
       <details><summary>אפשר להזמין מידה אחרת או תמונה שלא מופיעה כאן?</summary><p>בדרך כלל כן. כותבים לנו ב<a href="https://wa.me/972529434139">ווטסאפ</a> ונבדוק.</p></details>
     </div>
   </section>
@@ -81,7 +88,7 @@
   <div>
     <a class="brand" href="#top" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 31"><path fill="#fff" stroke="#000" stroke-width="3" d="M1.500 1.500h21v28h-21z"/><path d="M7 7h10v14.500H7z"/></svg><span>Cordovi Prints</span></a>
     <p id="business" style="margin-top:14px"></p>
-    <p dir="ltr" lang="en" style="text-align:right">© Idan Cordovi. All rights reserved.</p>
+    <p><bdi lang="en">© Idan Cordovi. All rights reserved.</bdi></p>
   </div>
   <ul>
     <li><a href="https://wa.me/972529434139">ווטסאפ <span dir="ltr">052-943-4139</span></a></li>
@@ -89,10 +96,12 @@
     <li><a href="https://cordovi-idan.github.io/">עידן קורדובי, האתר הראשי</a></li>
   </ul>
   <ul>
+    <li><a href="#cancel">ביטול עסקה</a></li>
     <li><a href="terms.html">תנאי רכישה</a></li>
     <li><a href="terms.html#cancel">ביטולים והחזרות</a></li>
     <li><a href="terms.html#privacy">פרטיות</a></li>
     <li><a href="terms.html#access">הצהרת נגישות</a></li>
+    <li><a href="en.html" hreflang="en" lang="en" data-lang>English</a></li>
   </ul>
 </footer>
 
@@ -102,7 +111,6 @@
   <div class="df" id="cartfoot"></div>
 </dialog>
 
-<script src="config.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

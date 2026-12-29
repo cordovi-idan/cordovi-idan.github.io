@@ -1,7 +1,9 @@
-import { init, catalog, settings, saveSettings, saveSecret, haveSecrets, secret, limit, photos, savePhoto, sizesFor, forSale, order, orderNo } from './store.js';
+import { init, catalog, settings, change, saveSettings, saveSecret, haveSecrets, limit, photos, savePhoto, sizesFor, forSale, lacks, order, orderNo } from './store.js';
 import { json, esc, id, same, sign, Refuse } from './util.js';
-import { readImage, fit, dpi, cm, stamp, PUBLIC } from '../image.js';
-import { checkout, capture, fulfil, progress, sweep, suppliers } from './orders.js';
+import { readImage, fit, dpi, stamp, PUBLIC } from '../image.js';
+import { MARKETS, dims } from '../common.js';
+import { checkout, capture, fulfil, progress, sweep, withdraw, askCosts } from './orders.js';
+import * as studio from './suppliers/studio.js';
 import { checkPaypal } from './pay.js';
 import { checkReceipts } from './receipts.js';
 import { send } from './mail.js';
@@ -9,27 +11,27 @@ import { send } from './mail.js';
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    const cors = {};
-    const from = req.headers.get('origin');
-    if (from && (env.SITE_ORIGINS ?? '').split(/[\s,]+/).includes(from)) {
-      Object.assign(cors, { 'access-control-allow-origin': from, vary: 'origin', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, PUT, DELETE' });
-    }
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     let res;
     try {
+      if (!/^\/(api|s)\//.test(url.pathname)) return await page(req, env, url);
       await init(env);
       res = await route(req, env, ctx, url);
     } catch (e) {
       if (!(e instanceof Refuse)) console.error(req.method, url.pathname, e.stack);
-      res = e instanceof Refuse ? json({ error: e.message, ...e.extra }, e.status) : json({ error: 'משהו השתבש בשרת. אפשר לנסות שוב' }, 500);
+      res = e instanceof Refuse ? json({ error: e.message, en: e.en, ...e.extra }, e.status) : json({ error: 'משהו השתבש בשרת. אפשר לנסות שוב', en: 'Something went wrong on our side. Please try again' }, 500);
     }
     res = new Response(res.body, res);
-    for (const k in cors) res.headers.set(k, cors[k]);
     res.headers.set('x-content-type-options', 'nosniff');
     return res;
   },
   async scheduled(event, env) { await init(env); await sweep(env); },
 };
+
+/** A page of the shop. Other sites need full addresses for its picture and its other language, and only the request knows which domain the shop is on. */
+async function page(req, env, url) {
+  const full = (name) => ({ element: (el) => { el.setAttribute(name, new URL(el.getAttribute(name), url.origin).href); } });
+  return new HTMLRewriter().on('meta[property="og:image"], meta[property="og:url"]', full('content')).on('link[rel="canonical"], link[rel="alternate"]', full('href')).transform(await env.ASSETS.fetch(req));
+}
 
 const body = async (req) => { try { return (await req.json()) ?? {}; } catch { throw new Refuse('בקשה לא תקינה'); } };
 const ip = (req) => req.headers.get('cf-connecting-ip') ?? 'local';
@@ -37,20 +39,25 @@ const ip = (req) => req.headers.get('cf-connecting-ip') ?? 'local';
 async function route(req, env, ctx, url) {
   const [, area, what, a, b, c] = url.pathname.split('/');
   const is = (method, name) => req.method === method && what === name;
-  if (area === 's') return share(env, url, what);
-  if (area !== 'api') return env.ASSETS.fetch(req);
+  if (area === 's') return share(env, url, what, a === 'en');
 
-  if (is('GET', 'shop')) return json(await shop(env, url.origin));
+  if (is('GET', 'shop')) return json({ ...(await shop(env, url.origin)), country: req.cf?.country });
   if (is('POST', 'checkout')) {
     await limit(env, 'checkout:' + ip(req), 20, 10);
     const s = await settings(env);
-    if (!s.open) throw new Refuse('החנות עדיין לא נפתחה להזמנות', 503);
+    if (!s.open) throw new Refuse(['החנות עדיין לא נפתחה להזמנות', 'The shop is not open for orders yet'], 503);
     return json(await checkout(env, s, await body(req), url.origin));
   }
   if (is('POST', 'capture')) {
     const after = await capture(env, await settings(env), (await body(req)).order);
     if (after) ctx.waitUntil(after());
     return json({ ok: true });
+  }
+  if (is('POST', 'cancel')) {
+    await limit(env, 'cancel:' + ip(req), 10, 15);
+    const { after, ...out } = await withdraw(env, await settings(env), await body(req));
+    if (after) ctx.waitUntil(after());
+    return json(out);
   }
   if (is('GET', 'order')) return json(await status(env, a));
   if (is('GET', 'img')) return preview(env, a, b);
@@ -63,21 +70,22 @@ async function route(req, env, ctx, url) {
 const img = (p, base) => (p.v ? Object.fromEntries([720, 1000].map((w) => [w, `${base}/api/img/${p.id}/${p.v}-${w}`])) : { 720: `img/${p.id}-720.webp`, 1000: `img/${p.id}-1000.webp` });
 
 async function shop(env, origin) {
-  const s = await settings(env);
-  const all = (await photos(env)).map((p) => ({ ...p, sizes: forSale(p, s) })).filter((p) => p.sizes.length);
+  const s = await settings(env), list = await photos(env), open = Object.keys(MARKETS).filter((m) => s.markets[m]), on = open.length ? open : ['il'];
   return {
-    open: s.open, mode: s.mode, rights: catalog.rights, mat: catalog.mat, frames: catalog.frames, deliveryText: s.deliveryText, business: s.business,
-    abroad: s.supplier === 'prodigi', paypal: s.open ? s.paypalClientId[s.mode] : '',
-    sizes: catalog.sizes.map((z) => ({ ...z, price: s.prices[z.id] })),
-    photos: all.map((p) => ({ id: p.id, title: p.title, place: p.place, shape: p.shape, tone: p.tone, alt: p.alt || p.title, sizes: p.sizes, img: img(p, origin) })),
+    open: s.open, mode: s.mode, rights: catalog.rights, mat: catalog.mat, frames: catalog.frames, sizes: catalog.sizes, business: s.business,
+    paypal: s.open ? s.paypalClientId[s.mode] : '', madeAbroad: s.supplier === 'prodigi',
+    prices: Object.fromEntries(on.map((m) => [m, s.prices[m]])), days: s.days,
+    photos: list.map((p) => ({ id: p.id, title: p.title, place: p.place, alt: p.alt || p.title, en: p.en, shape: p.shape, tone: p.tone, img: img(p, origin), sizes: Object.fromEntries(on.map((m) => [m, forSale(p, s, m)])) }))
+      .filter((p) => Object.values(p.sizes).some((z) => z.length)),
   };
 }
 
 async function status(env, orderId) {
   const o = await order(env, String(orderId));
-  if (!o || o.status === 'new') throw new Refuse('ההזמנה לא נמצאה', 404);
+  if (!o || o.status === 'new') throw new Refuse(['ההזמנה לא נמצאה', 'We could not find this order'], 404);
+  const { items, market, currency, trackingUrl, cancel } = o.data;
   const step = { paid: 'paid', sending: 'paid', hold: 'paid', sent: 'paid', production: 'production', shipped: 'shipped', cancelled: 'cancelled' }[o.status];
-  return { no: orderNo(o), step, total: o.total, tracking: o.tracking, carrier: o.carrier, trackingUrl: o.data.trackingUrl, items: o.data.items.map(({ title, shape, size, frame, qty }) => ({ title, shape, size, frame, qty })) };
+  return { no: orderNo(o), step, total: o.total, market, currency, tracking: o.tracking, carrier: o.carrier, trackingUrl, cancel: cancel?.at, items: items.map(({ title, en, shape, size, frame, qty }) => ({ title, en, shape, size, frame, qty })) };
 }
 
 async function preview(env, photo, name) {
@@ -115,30 +123,32 @@ async function studioPage(req, env, url, orderId) {
   const done = o.status === 'shipped';
   return new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>הזמנה ${orderNo(o)}</title>
 <style>*{box-sizing:border-box}body{margin:0;font:17px/1.6 Arial,sans-serif;color:#111;background:#fff}main{max-width:520px;margin:auto;padding:32px 20px}h1{font-size:28px;margin:0 0 8px}label{display:block;margin:16px 0 4px}input,select,button{width:100%;font:inherit;padding:11px 12px;border:1px solid #111;background:#fff;border-radius:0;color:#111}button{margin-top:22px;background:#111;color:#fff;cursor:pointer}.ok{border:2px solid #111;padding:12px}</style></head>
-<body><main><h1>הזמנה ${orderNo(o)}</h1><ul>${o.data.items.map((i) => `<li>${esc(i.title)}, ${esc(cm(i.size, i.shape))} ס״מ, ${i.qty} יח׳</li>`).join('')}</ul>${saved}
+<body><main><h1>הזמנה ${orderNo(o)}</h1><ul>${o.data.items.map((i) => `<li>${esc(i.title)}, ${dims(catalog.sizes.find((z) => z.id === i.size), i.shape)} ס״מ, ${i.qty} יח׳</li>`).join('')}</ul>${saved}
 ${done ? '<p>ההזמנה סומנה כנשלחה. תודה.</p>' : `<form method="post"><label for="st">סטטוס</label><select id="st" name="status"><option value="production">בהדפסה ומסגור</option><option value="shipped">נשלחה ללקוח</option></select>
 <label for="ca">חברת משלוחים</label><input id="ca" name="carrier" autocomplete="off"><label for="tr">מספר מעקב</label><input id="tr" name="tracking" dir="ltr" autocomplete="off"><label for="ur">קישור למעקב, אם יש</label><input id="ur" name="url" type="url" dir="ltr" autocomplete="off"><button>שמירה</button></form>`}</main></body></html>`,
     { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 }
 
 /** A link with a picture for WhatsApp and social media. People land in the shop itself. */
-async function share(env, url, photo) {
-  const p = (await photos(env)).find((x) => x.id === photo && !x.hidden);
-  if (!p) return Response.redirect(url.origin + '/', 302);
-  const src = img(p, url.origin)[1000];
-  const to = `/#p-${p.id}`;
-  return new Response(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(p.title)}</title><meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="צילום ממוסגר עם פספרטו לבן. Cordovi Prints"><meta property="og:image" content="${esc(new URL(src, url.origin).href)}"><meta name="twitter:card" content="summary_large_image"><meta http-equiv="refresh" content="0;url=${esc(to)}"></head><body><a href="${esc(to)}">${esc(p.title)}</a></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+async function share(env, url, photo, en) {
+  const p = (await photos(env)).find((x) => x.id === photo && !x.hidden), home = en ? '/en' : '/';
+  if (!p) return Response.redirect(url.origin + home, 302);
+  const src = img(p, url.origin)[1000], to = `${home}#p-${p.id}`, title = esc((en && p.en?.title) || p.title);
+  return new Response(`<!doctype html><html ${en ? 'lang="en"' : 'lang="he" dir="rtl"'}><head><meta charset="utf-8"><title>${title}</title><meta property="og:title" content="${title}"><meta property="og:description" content="${en ? 'Framed photograph with a white mat.' : 'צילום ממוסגר עם פספרטו לבן.'} Cordovi Prints"><meta property="og:image" content="${esc(new URL(src, url.origin).href)}"><meta name="twitter:card" content="summary_large_image"><meta http-equiv="refresh" content="0;url=${esc(to)}"></head><body><a href="${esc(to)}">${title}</a></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
 
 /* ---- admin ---- */
-async function readiness(env, s, have, list) {
-  const m = s.mode;
+function readiness(s, have, list) {
+  const m = s.mode, on = Object.keys(MARKETS).filter((x) => s.markets[x]);
   return [
-    { id: 'photos', ok: list.some((p) => forSale(p, s).length), text: 'לפחות תמונה אחת עם קובץ הדפסה' },
+    { id: 'photos', ok: list.some((p) => !p.hidden && sizesFor(p).length), text: 'לפחות תמונה אחת עם קובץ הדפסה' },
     { id: 'business', ok: !!(s.business.name && s.business.number && s.business.address && s.business.phone && s.business.email), text: 'פרטי העסק, שחייבים להופיע באתר' },
     { id: 'paypal', ok: !!(s.paypalClientId[m] && have['paypalSecret:' + m]), text: 'חיבור PayPal' },
     { id: 'mail', ok: !!(have.resendKey && s.mailFrom && s.alertEmail), text: 'שליחת מיילים ללקוחות ולספק' },
-    { id: 'supplier', ok: s.supplier === 'prodigi' ? have['prodigiKey:' + m] : !!(s.studio.channel === 'webhook' ? s.studio.webhook : s.studio.email), text: 'ספק הדפסה ומסגור' },
+    ...(on.length ? on : ['none']).map((x) => {
+      const miss = x === 'none' ? ['לבחור לאן מוכרים'] : lacks(s, have, x);
+      return { id: 'markets', ok: !miss.length, text: `מכירה ${MARKETS[x]?.to ?? 'ללקוחות'}${miss.length ? ': ' + miss.join(', ') : ''}` };
+    }),
   ];
 }
 
@@ -158,26 +168,33 @@ async function admin(req, env, ctx, url, what, a, b) {
     const [list, have] = [await photos(env), await haveSecrets(env)];
     const { results } = await env.DB.prepare("SELECT * FROM orders WHERE status!='new' ORDER BY no DESC LIMIT 200").all();
     return json({
-      settings: s, secrets: have, ready: await readiness(env, s, have, list), sizes: catalog.sizes, frames: catalog.frames, minDpi: catalog.minDpi, rights: catalog.rights,
-      photos: list.map(({ file, next, ...p }) => ({ ...p, img: img(p, url.origin), sizes: sizesFor({ ...p, file }), file: file && { w: file.w, h: file.h, bytes: file.bytes, turned: !!file.turned, dpi: Object.fromEntries(catalog.sizes.filter((z) => z.square === (p.shape === 'square')).map((z) => [z.id, dpi(z, file.px)])) } })),
-      orders: results.map((r) => ({ no: orderNo(r), id: r.id, status: r.status, mode: r.mode, supplier: r.supplier, total: r.total, ref: r.ref, tracking: r.tracking, carrier: r.carrier, error: r.error, receipt: r.receipt, attempts: r.attempts, created: r.created, ...JSON.parse(r.data) })),
+      settings: s, secrets: have, ready: readiness(s, have, list), sizes: catalog.sizes, frames: catalog.frames, minDpi: catalog.minDpi, rights: catalog.rights,
+      photos: list.map(({ file, next, ...p }) => ({ ...p, img: img(p, url.origin), sizes: sizesFor({ ...p, file }), sold: Object.fromEntries(Object.keys(MARKETS).map((m) => [m, forSale({ ...p, file }, s, m)])), file: file && { w: file.w, h: file.h, bytes: file.bytes, turned: !!file.turned, dpi: Object.fromEntries(catalog.sizes.filter((z) => z.square === (p.shape === 'square')).map((z) => [z.id, dpi(z, file.px)])) } })),
+      orders: results.map((r) => ({ no: orderNo(r), id: r.id, status: r.status, mode: r.mode, supplier: r.supplier, total: r.total, ref: r.ref, tracking: r.tracking, carrier: r.carrier, error: r.error, receipt: r.receipt, capture: r.capture, created: r.created, ...JSON.parse(r.data) })),
     });
   }
   if (is('PUT', 'settings')) {
-    const p = await body(req);
-    if (p.mode && p.mode !== s.mode) p.open = false; // a change between test and live always closes the shop first
-    if (p.open) {
-      const missing = (await readiness(env, { ...s, ...p }, await haveSecrets(env), await photos(env))).filter((r) => !r.ok);
-      if (missing.length) throw new Refuse('אי אפשר לפתוח עדיין. חסר: ' + missing.map((r) => r.text).join(', '), 409);
+    const now = change(s, await body(req));
+    if (now.mode !== s.mode) { // a change between test and live always closes the shop first, and Prodigi has to be asked for its prices again
+      now.open = false;
+      for (const m in MARKETS) if (m !== 'il') { now.checked[m] = 0; for (const z in now.costs[m]) now.costs[m][z] = 0; }
     }
-    return json(await saveSettings(env, p));
+    if (now.open) {
+      // To open the shop everything has to be there. Once it is open, a change may not take away something it needs.
+      const [have, list] = [await haveSecrets(env), await photos(env)], miss = (x) => readiness(x, have, list).filter((r) => !r.ok).map((r) => r.text);
+      const before = s.open ? miss(s) : [], gone = miss(now).filter((t) => !before.includes(t));
+      if (gone.length) throw new Refuse('אי אפשר עדיין. חסר: ' + gone.join(', '), 409);
+    }
+    await saveSettings(env, now);
+    return json(now);
   }
   if (is('PUT', 'secret')) { const p = await body(req); await saveSecret(env, p.key, p.value); return json({ ok: true }); }
   if (is('POST', 'check')) {
     if (a === 'paypal') { await checkPaypal(env, s); return json({ note: 'החיבור ל-PayPal תקין' }); }
     if (a === 'mail') { await send(env, s, { to: s.alertEmail, subject: 'בדיקת מייל', html: '<h1 style="font-size:24px">המיילים מחוברים</h1><p>כך ייראו ההודעות ללקוחות.</p>', key: 'check-' + Date.now() }); return json({ note: 'נשלח מייל בדיקה אל ' + s.alertEmail }); }
     if (a === 'receipts') return json(await checkReceipts(env, s));
-    if (suppliers[a]) return json(await suppliers[a].check(env, s));
+    if (a === 'studio') return json(await studio.check(env, s));
+    if (a === 'prodigi' && Object.hasOwn(MARKETS, b)) { const { settings: now, ...out } = await askCosts(env, s, b); return json(out); }
   }
   if (what === 'photos') return adminPhotos(req, env, a, b, url);
   if (what === 'orders' && req.method === 'POST') {
@@ -193,6 +210,9 @@ async function admin(req, env, ctx, url, what, a, b) {
     } else if (b === 'cancel') {
       const r = await env.DB.prepare("UPDATE orders SET status='cancelled' WHERE id=? AND status IN ('hold','paid')").bind(a).run();
       if (!r.meta.changes) throw new Refuse('ההזמנה כבר אצל הספק. צריך לבטל מולו', 409);
+    } else if (b === 'refunded') { // closes an order that the customer cancelled, wherever it was
+      const r = await env.DB.prepare("UPDATE orders SET status='cancelled', data=json_set(data,'$.cancel.refunded',?) WHERE id=? AND json_extract(data,'$.cancel') IS NOT NULL").bind(Date.now(), a).run();
+      if (!r.meta.changes) throw new Refuse('הלקוח לא ביטל את ההזמנה הזאת', 409);
     } else throw new Refuse('פעולה לא מוכרת', 404);
     return json({ ok: true });
   }
@@ -205,10 +225,11 @@ async function adminPhotos(req, env, photo, part, url) {
     const p = await body(req);
     const old = photo ? list.find((x) => x.id === photo) : null;
     if (photo && !old) throw new Refuse('התמונה לא נמצאה', 404);
-    const t = (v, d, n) => (typeof v === 'string' ? v.trim().slice(0, n) : d ?? '');
+    const t = (v, d, n) => (typeof v === 'string' ? v.trim().slice(0, n) : d ?? ''), en = (k, n) => t(p.en?.[k], old?.en?.[k], n);
     const next = {
       ...(old ?? { id: 'p-' + id(6).toLowerCase().replace(/[^a-z0-9]/g, '0'), sort: Math.min(0, ...list.map((x) => x.sort)) - 1, shape: 'portrait', tone: 'color' }),
       title: t(p.title, old?.title, 80), place: t(p.place, old?.place, 80), alt: t(p.alt, old?.alt, 200), source: t(p.source, old?.source, 120),
+      en: { title: en('title', 80), place: en('place', 80), alt: en('alt', 200) },
     };
     if (!next.title) throw new Refuse('צריך שם לתמונה');
     if (typeof p.hidden === 'boolean') next.hidden = p.hidden;

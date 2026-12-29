@@ -32,10 +32,6 @@ export function fit(w, h) {
   const cw = Math.min(w, Math.round(h * r)), ch = Math.min(h, Math.round(w / r));
   return { shape, w: cw, h: ch, cropped: Math.round((1 - (cw * ch) / (w * h)) * 100) };
 }
-/** Width by height. The invisible marks keep the two numbers in this order inside Hebrew text, where they would otherwise swap. */
-export const by = (w, h) => `${w}\u200e×\u200e${h}`;
-/** A size such as "50x70" as the buyer sees it hang: turned on its side for a landscape photo. */
-export const cm = (size, shape) => { const [a, b] = size.split('x'); return shape === 'landscape' ? by(b, a) : by(a, b); };
 export const dpi = (size, px) => Math.floor(Math.min(px.w, px.h) / (size.image[0] / 2.54));
 
 /* ---- who owns the picture, written into the file itself: EXIF, IPTC and XMP ---- */
@@ -55,9 +51,9 @@ export function exif({ owner, notice }) {
   const rows = tags.map(([tag, v]) => { const row = join(be(tag, 2), be(2, 2), be(v.length, 4), be(at, 4)); at += v.length; return row; });
   return join('MM', be(42, 2), be(8, 4), be(tags.length, 2), ...rows, be(0, 4), ...tags.map(([, v]) => v));
 }
-export function xmp({ owner, notice, terms, page }) {
+export function xmp({ owner, notice, terms }) {
   const x = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), alt = (s) => `<rdf:Alt><rdf:li xml:lang="x-default">${x(s)}</rdf:li></rdf:Alt>`;
-  return `<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmpRights="http://ns.adobe.com/xap/1.0/rights/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" xmpRights:Marked="True" xmpRights:WebStatement="${x(page)}" photoshop:Credit="${x(owner)}"><dc:creator><rdf:Seq><rdf:li>${x(owner)}</rdf:li></rdf:Seq></dc:creator><dc:rights>${alt(notice)}</dc:rights><xmpRights:UsageTerms>${alt(terms)}</xmpRights:UsageTerms></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
+  return `<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmpRights="http://ns.adobe.com/xap/1.0/rights/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" xmpRights:Marked="True" photoshop:Credit="${x(owner)}"><dc:creator><rdf:Seq><rdf:li>${x(owner)}</rdf:li></rdf:Seq></dc:creator><dc:rights>${alt(notice)}</dc:rights><xmpRights:UsageTerms>${alt(terms)}</xmpRights:UsageTerms></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
 }
 function iptc({ owner, notice }) {
   const row = (rec, id, v) => join([0x1c, rec, id], be(v.length, 2), v), text = (id, s) => row(2, id, utf8(s));

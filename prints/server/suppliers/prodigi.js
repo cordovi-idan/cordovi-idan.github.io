@@ -1,6 +1,7 @@
 /** Prodigi Print API v4: classic frame with a snow-white mount. Sizes are inches; the first number is the short side. */
 import { call, fileUrl, Refuse } from '../util.js';
 import { secret, catalog } from '../store.js';
+import { MARKETS } from '../../common.js';
 
 const SKU = { '30x40': '12X16', '50x70': '20X28', '70x100': '28X40', '30x30': '12X12', '40x40': '16X16', '50x50': '20X20' };
 const sku = (size) => 'GLOBAL-CFPM-' + SKU[size];
@@ -12,6 +13,7 @@ async function api(env, mode, method, path, body) {
   if (!key) throw Object.assign(new Refuse('Prodigi עדיין לא מחובר', 503), { permanent: true });
   const r = await call(base(env, mode) + path, { method, headers: { 'x-api-key': key, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
   if (r.status === 401) throw Object.assign(new Refuse('Prodigi דחה את מפתח ה-API', 502), { permanent: true });
+  if (r.status === 429 || r.status >= 500) throw Object.assign(new Refuse('Prodigi לא זמין כרגע. אפשר לנסות שוב בעוד כמה דקות', 502), { permanent: false });
   return r;
 }
 
@@ -38,9 +40,17 @@ async function product(env, mode, size) {
   return r.body.product;
 }
 
-/** For every size: does the product exist, does it reach Israel, is the opening the shape we sell, and what does it cost. */
-export async function check(env, s) {
-  const sizes = [];
+/** What sales tax in America comes to on average. Prodigi adds it to its own price for a seller without an American exemption certificate. */
+const US_TAX = 0.08;
+const sum = (x) => Number(x?.amount) || 0;
+
+/**
+ * For every size, in one market: does the product exist, does it get there, is the opening the shape we sell, where is it
+ * made, and what does it cost. Abroad only sizes that are made inside the market count: anything else arrives late, and
+ * with customs for the customer to pay. The cost is the highest among the countries that are asked about.
+ */
+export async function check(env, s, market) {
+  const m = MARKETS[market], sizes = [], abroad = market !== 'il', currency = abroad ? m.currency : 'USD';
   for (const z of catalog.sizes) {
     const row = { size: z.id, sku: sku(z.id), ok: false };
     try {
@@ -48,24 +58,32 @@ export async function check(env, s) {
       const attributes = choose(p, 'black');
       for (const f of ['white', 'oak']) choose(p, f);
       const fits = (p.variants ?? []).filter((v) => Object.entries(attributes).every(([k, x]) => String(v.attributes?.[k] ?? x).toLowerCase() === x.toLowerCase()));
-      if (!fits.some((v) => v.shipsTo?.includes('IL'))) throw new Error('לא נשלח לישראל');
+      if (!m.ask.every((c) => fits.some((v) => v.shipsTo?.includes(c)))) throw new Error('לא נשלח לשם');
       const area = fits[0].printAreaSizes?.default;
       const want = z.image[0] / z.image[1];
       if (area) {
         const got = Math.min(area.horizontalResolution, area.verticalResolution) / Math.max(area.horizontalResolution, area.verticalResolution);
         if (Math.abs(got - want) > 0.03) throw new Error('יחס הפתח בפספרטו שונה מיחס התמונה');
       }
-      const q = await api(env, s.mode, 'POST', '/quotes', { shippingMethod: s.prodigi.shipping, destinationCountryCode: 'IL', currencyCode: 'USD', items: [{ sku: p.sku, copies: 1, attributes, assets: [{ printArea: 'default' }] }] });
-      const c = q.body.quotes?.[0]?.costSummary;
-      if (!q.ok || !c) throw new Error('אין הצעת מחיר למשלוח לישראל');
-      row.items = Number(c.items.amount); row.shipping = Number(c.shipping.amount); row.currency = c.items.currency; row.ok = true;
+      for (const country of m.ask) {
+        const q = await api(env, s.mode, 'POST', '/quotes', { shippingMethod: s.prodigi.shipping, destinationCountryCode: country, currencyCode: currency, items: [{ sku: p.sku, copies: 1, attributes, assets: [{ printArea: 'default' }] }] });
+        const quote = q.body.quotes?.[0], c = quote?.costSummary, made = (quote?.shipments ?? []).map((h) => h.fulfillmentLocation?.countryCode);
+        if (!q.ok || !c || !sum(c.items) || c.items.currency !== currency) throw new Error('אין הצעת מחיר למשלוח לשם');
+        if (abroad && !(made.length && made.every(Boolean))) throw new Error('Prodigi לא מוסר איפה זה מיוצר');
+        row.made = [...new Set([...(row.made ?? []), ...made])];
+        if (abroad && made.some((x) => !m.countries.includes(x))) throw new Error('מיוצר מחוץ לאזור');
+        // With a VAT number of the market, the VAT on Prodigi's invoice comes back. American sales tax does not.
+        const net = sum(c.items) + sum(c.shipping), cost = m.vat ? net : Math.max(net * (market === 'us' ? 1 + US_TAX : 1), net + sum(c.totalTax));
+        if (!(row.cost >= cost)) Object.assign(row, { items: sum(c.items), shipping: sum(c.shipping), cost: Math.ceil(cost) });
+      }
+      row.ok = true;
     } catch (e) {
-      if (e instanceof Refuse) throw e;
-      row.note = e.message;
+      if (e instanceof Refuse || e.unknown) throw e;
+      row.note = e.message; delete row.cost;
     }
     sizes.push(row);
   }
-  return { sizes, note: sizes.every((r) => r.ok) ? 'כל המידות זמינות ונשלחות לישראל' : 'יש מידות שלא זמינות. פירוט בטבלה' };
+  return { sizes, currency, note: sizes.every((r) => r.ok) ? 'כל המידות זמינות' : 'יש מידות שלא נמכרות כאן' };
 }
 
 export async function place(env, s, o, job) {
@@ -78,7 +96,7 @@ export async function place(env, s, o, job) {
   const c = o.data.customer;
   const r = await api(env, o.mode, 'POST', '/orders', {
     merchantReference: job.order, idempotencyKey: o.id, shippingMethod: s.prodigi.shipping,
-    recipient: { name: c.name, email: c.email, phoneNumber: c.phone, address: { line1: c.street, ...(c.unit && { line2: c.unit }), postalOrZipCode: c.zip, countryCode: 'IL', townOrCity: c.city } },
+    recipient: { name: c.name, email: c.email, phoneNumber: c.phone, address: { line1: c.street, ...(c.unit && { line2: c.unit }), postalOrZipCode: c.zip, countryCode: c.country, townOrCity: c.city, ...(c.state && { stateOrCounty: c.state }) } },
     items,
   });
   const ok = ['created', 'createdwithissues', 'alreadyexists', 'onhold', 'ok'].includes(String(r.body.outcome).toLowerCase());

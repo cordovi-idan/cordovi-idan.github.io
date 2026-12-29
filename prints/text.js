@@ -1,0 +1,40 @@
+/* Every word that the shop's script writes, in both languages. The words that never change are in the pages themselves. */
+const lines = (s) => s.split('|');
+
+export const he = {
+  filters: { all: 'הכול', bw: 'שחור לבן', color: 'צבע', portrait: 'לגובה', landscape: 'לרוחב', square: 'ריבוע' },
+  from: (x) => `החל מ-${x}`, empty: 'התמונות הראשונות עולות בקרוב.',
+  days: (n) => `עד ${n} ימי עסקים`, to: 'משלוח ל', place: (name) => name,
+  where: { il: 'ישראל', us: 'ארצות הברית, חוץ מאלסקה והוואי', eu: 'האיחוד האירופי, חוץ מקפריסין ומלטה', uk: 'בריטניה' },
+  photo: { size: 'מידת המסגרת', itself: 'הצילום עצמו', frame: 'צבע המסגרת', add: 'הוספה לסל', copy: 'העתקת קישור לתמונה', copied: 'הקישור הועתק', next: 'לתמונה הבאה', all: 'לכל התמונות', close: 'מקרוב', wall: 'על הקיר', gone: 'התמונה הזאת לא נמכרת במדינה שבחרת.' },
+  includes: (vat) => `כולל ${vat ? 'מע״מ, ' : ''}פספרטו לבן, מסגרת ומשלוח.`,
+  safety: 'בטיחות המוצר', maker: 'היצרן', person: 'הגורם האחראי באיחוד האירופי', care: 'לתלות על מתלה שמתאים למשקל, הרחק מהישג ידם של ילדים קטנים. במארז יש חלקים קטנים.',
+  frame: (f) => `מסגרת ${f.she}`, qty: (n) => `${n} יחידות`,
+  bag: { empty: 'הסל ריק. אפשר לבחור תמונה מהגלריה.', none: 'הסל ריק', less: 'פחות', remove: 'הסרה מהסל', more: 'עוד', total: 'סך הכול', delivery: (place) => `כולל משלוח ל${place}.`, go: 'לפרטי משלוח ותשלום', back: 'חזרה לתמונות', left: 'חלק מהתמונות בסל לא נמכרות במדינה שבחרת, ולא נכללות בהזמנה.' },
+  form: { title: 'משלוח ותשלום', summary: 'סיכום', country: 'מדינה', name: 'שם מלא', phone: 'טלפון', email: 'מייל, לאישור ולמעקב', street: 'רחוב ומספר', unit: 'דירה, קומה, כניסה', city: 'יישוב', state: 'מדינה בארצות הברית', pick: 'בחירה', zip: (c) => (c === 'IL' ? 'מיקוד, 7 ספרות' : 'מיקוד'), note: 'הערה לשליח', latin: ', באנגלית',
+    terms: 'קראתי את <a href="terms.html" target="_blank">תנאי הרכישה</a>, כולל ביטולים ופרטיות, והם מקובלים עליי.', needTerms: 'צריך לאשר את תנאי הרכישה', check: (f) => `צריך לבדוק את השדה: ${f}`,
+    customs: 'ההדפסה והמסגור נעשים בחו״ל. ייתכן שחברת המשלוחים תגבה ממך מע״מ ועמלת שחרור לפני המסירה.', pay: 'תשלום', preview: 'זו תצוגה מקדימה. התשלום ייפתח כשהחנות תחובר.', closed: 'החנות עדיין לא פתוחה להזמנות.' },
+  pay: { offline: 'אין חיבור לשרת. אפשר לבדוק את האינטרנט ולנסות שוב', wrong: 'משהו השתבש. אפשר לנסות שוב', pending: 'התשלום עדיין בבדיקה. לא צריך לשלם שוב. כשיאושר נשלח מייל, ואם לא הגיע תוך שעה אפשר לכתוב לנו בווטסאפ.', failed: 'התשלום לא הושלם. אפשר לנסות שוב.', load: 'לא הצלחנו לטעון את PayPal. אפשר לרענן ולנסות שוב.' },
+  order: { title: 'ההזמנה', loading: 'טוענים את ההזמנה.', missing: 'ההזמנה לא נמצאה', help: 'אפשר לבדוק את הקישור מהמייל, או לכתוב לנו ב<a href="https://wa.me/972529434139">ווטסאפ</a>.', heads: lines('תודה, ההזמנה התקבלה|ההזמנה בהדפסה ומסגור|ההזמנה בדרך אליך|ההזמנה בוטלה'), steps: lines('התשלום התקבל|הדפסה ומסגור|נשלחה אליך'), no: 'מספר הזמנה', keep: 'כדאי לשמור את הדף הזה, הוא מתעדכן לבד.', tracking: 'מספר מעקב', follow: 'מעקב אחרי המשלוח', total: (x) => `סך הכול ${x}, כולל משלוח.`, notice: (when) => `הודעת הביטול שלך התקבלה ב-${when}. נכתוב לך במייל על ההמשך.` },
+  cancel: { title: 'ביטול עסקה', intro: 'אפשר לבטל מרגע ההזמנה ועד 14 יום אחרי שהתמונה הגיעה, בלי לנמק. אישור עם תאריך ושעה יישלח מיד למייל.', terms: 'כל תנאי הביטול', no: 'מספר הזמנה, מופיע במייל האישור', email: 'המייל שאיתו הוזמנה התמונה', send: 'אישור הביטול', sent: 'הודעת הביטול התקבלה', done: (no, when) => `הזמנה ${no}, ${when}. שלחנו אישור למייל, ונכתוב לך על ההמשך. ההחזר יגיע לאמצעי התשלום המקורי תוך 14 יום.`, preview: 'זו תצוגה מקדימה. הטופס יפעל כשהחנות תחובר.' },
+  note: { preview: 'תצוגה מקדימה. החנות עדיין לא פתוחה להזמנות.', closed: 'החנות תיפתח להזמנות בקרוב.', test: 'מצב בדיקה: אין חיוב אמיתי ואין משלוח.' },
+};
+
+export const en = {
+  filters: { all: 'All', bw: 'Black and white', color: 'Color', portrait: 'Vertical', landscape: 'Horizontal', square: 'Square' },
+  from: (x) => `From ${x}`, empty: 'The first photographs are on their way.',
+  days: (n) => `Within ${n} working days`, to: 'Deliver to', place: (name, c) => (['US', 'GB', 'NL'].includes(c) ? 'the ' : '') + name,
+  where: { il: 'Israel', us: 'the United States, except Alaska and Hawaii', eu: 'the European Union, except Cyprus and Malta', uk: 'the United Kingdom' },
+  photo: { size: 'Frame size', itself: 'Photograph', frame: 'Frame color', add: 'Add to bag', copy: 'Copy link', copied: 'Link copied', next: 'Next photograph', all: 'All photographs', close: 'Close up', wall: 'On the wall', gone: 'This photograph is not sold in the country you chose.' },
+  includes: (vat) => `Includes ${vat ? 'VAT, ' : ''}white mat, frame and delivery.`,
+  safety: 'Product safety', maker: 'Manufacturer', person: 'Responsible person in the EU', care: 'Hang it on a fixing that suits its weight, out of reach of small children. The pack contains small parts.',
+  frame: (f) => f.enFrame, qty: (n) => `${n} pieces`,
+  bag: { empty: 'Your bag is empty. Pick a photograph from the gallery.', none: 'Your bag is empty', less: 'Fewer', remove: 'Remove', more: 'More', total: 'Total', delivery: (place) => `Delivery to ${place} included.`, go: 'Delivery and payment', back: 'Back to the photographs', left: 'Some photographs in your bag are not sold in the country you chose, and are not part of this order.' },
+  form: { title: 'Delivery and payment', summary: 'Summary', country: 'Country', name: 'Full name', phone: 'Phone', email: 'E-mail, for the confirmation and tracking', street: 'Street and number', unit: 'Apartment, floor', city: 'City', state: 'State', pick: 'Choose', zip: (c) => (c === 'US' ? 'ZIP code' : 'Postcode'), note: 'Note for the courier', latin: '',
+    terms: 'I have read and accept the <a href="terms-en.html" target="_blank">terms of sale</a>, including cancellation and privacy.', needTerms: 'Please accept the terms of sale', check: (f) => `Please check this field: ${f}`,
+    customs: 'The print is made and framed outside Israel. The courier may ask you for VAT and a clearance fee before delivery.', pay: 'Pay', preview: 'This is a preview. Payment opens once the shop is connected.', closed: 'The shop is not open for orders yet.' },
+  pay: { offline: 'We cannot reach the server. Please check your connection and try again', wrong: 'Something went wrong. Please try again', pending: 'The payment is still being checked. Please do not pay again. We will e-mail you once it is approved. If nothing arrives within an hour, write to us on WhatsApp.', failed: 'The payment did not go through. Please try again.', load: 'We could not load PayPal. Please refresh the page and try again.' },
+  order: { title: 'Your order', loading: 'Loading your order.', missing: 'We could not find this order', help: 'Please check the link in your e-mail, or write to us on <a href="https://wa.me/972529434139">WhatsApp</a>.', heads: lines('Thank you, we have your order|Your order is being printed and framed|Your order is on its way|This order was cancelled'), steps: lines('Payment received|Printing and framing|On its way to you'), no: 'Order number', keep: 'Keep this page. It updates by itself.', tracking: 'Tracking number', follow: 'Track the parcel', total: (x) => `Total ${x}, delivery included.`, notice: (when) => `We received your cancellation on ${when}. We will e-mail you about the next step.` },
+  cancel: { title: 'Withdraw from contract', intro: 'You can cancel from the moment you order until 14 days after the picture arrives, without giving a reason. A dated confirmation goes to your e-mail at once.', terms: 'Full cancellation terms', no: 'Order number, from the confirmation e-mail', email: 'The e-mail you ordered with', send: 'Confirm withdrawal', sent: 'We have received your cancellation', done: (no, when) => `Order ${no}, ${when}. We have sent a confirmation to your e-mail and will write to you about the next step. The refund goes to the payment method you used, within 14 days.`, preview: 'This is a preview. The form works once the shop is connected.' },
+  note: { preview: 'Preview. The shop is not open for orders yet.', closed: 'The shop opens for orders soon.', test: 'Test mode: no real charge and no delivery.' },
+};

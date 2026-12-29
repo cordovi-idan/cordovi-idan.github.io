@@ -12,12 +12,12 @@ let shop, base, mock, db, bucket, token, seen, plan;
 before(async () => {
   mock = http.createServer((req, res) => {
     let raw = '';
-    req.on('data', (d) => { raw += d; }).on('end', () => {
+    req.on('data', (d) => { raw += d; }).on('end', async () => {
       let body; try { body = JSON.parse(raw); } catch { body = raw; }
       const [, svc, ...rest] = req.url.split('/'), path = rest.join('/');
       const call = { svc, path, method: req.method, body, headers: req.headers };
       seen.push(call);
-      const [status, out] = plan[svc]?.(call) || answer(call);
+      const [status, out] = (await plan[svc]?.(call)) || answer(call);
       res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(out));
     });
   });
@@ -25,7 +25,7 @@ before(async () => {
   const at = `http://127.0.0.1:${mock.address().port}/`;
   shop = createTestHarness({ root, workers: [{
     configPath: './wrangler.jsonc', secrets: { ADMIN_PASSWORD: PASS },
-    vars: { SITE_ORIGINS: 'https://site.test', PAYPAL_BASE: at + 'paypal', PRODIGI_BASE: at + 'prodigi', RESEND_BASE: at + 'resend', MORNING_AUTH: at + 'morning/token', MORNING_BASE: at + 'morning' },
+    vars: { PAYPAL_BASE: at + 'paypal', PRODIGI_BASE: at + 'prodigi', RESEND_BASE: at + 'resend', MORNING_AUTH: at + 'morning/token', MORNING_BASE: at + 'morning' },
   }] });
   ({ url: base } = await shop.listen());
   ({ DB: db, FILES: bucket } = await shop.getWorker().getEnv());
@@ -38,6 +38,9 @@ after(async () => { await shop?.close(); mock?.close(); });
 
 /* ---- the stand-ins ---- */
 const paypal = new Map();
+const quote = (body, from, items, shipping) => ({ outcome: 'Created', quotes: [{ costSummary: { items: { amount: items.toFixed(2), currency: body.currencyCode }, shipping: { amount: shipping.toFixed(2), currency: body.currencyCode } }, shipments: [{ fulfillmentLocation: { countryCode: from } }] }] });
+/** Where Prodigi makes a parcel for each country, and what it takes for one. */
+const made = { IL: 'GB', US: 'US', GB: 'GB', DE: 'DE', ES: 'DE', GR: 'NL' };
 function answer({ svc, path, method, body }) {
   if (svc === 'paypal') {
     if (path === 'v1/oauth2/token') return [200, { access_token: 'T' }];
@@ -48,8 +51,8 @@ function answer({ svc, path, method, body }) {
   if (svc === 'resend') return [200, { id: 'm' }];
   if (svc === 'morning') return path === 'token' ? [200, { accessToken: 'M' }] : [200, { id: 'DOC1' }];
   if (svc === 'prodigi') {
-    if (path.startsWith('products/')) return [200, { outcome: 'Ok', product: { sku: path.slice(9), attributes: { color: ['black', 'white', 'natural', 'gold'], mount: ['2.4mm'], mountColor: ['Black', 'Off White', 'Snow white'], glaze: ['Acrylic / Perspex'], paperType: ['EMA'] }, variants: [{ attributes: { color: 'black' }, shipsTo: ['GB', 'IL'] }] } }];
-    if (path === 'quotes') return [200, { outcome: 'Created', quotes: [{ costSummary: { items: { amount: '40.00', currency: 'USD' }, shipping: { amount: '20.00' } } }] }];
+    if (path.startsWith('products/')) return [200, { outcome: 'Ok', product: { sku: path.slice(9), attributes: { color: ['black', 'white', 'natural', 'gold'], mount: ['2.4mm'], mountColor: ['Black', 'Off White', 'Snow white'], glaze: ['Acrylic / Perspex'], paperType: ['EMA'] }, variants: [{ attributes: { color: 'black' }, shipsTo: Object.keys(made) }] } }];
+    if (path === 'quotes') return [200, quote(body, made[body.destinationCountryCode], 40, body.destinationCountryCode === 'GR' ? 30 : 20)];
     if (path === 'orders') return [200, { outcome: 'Created', order: { id: 'ord_1' } }];
     return [200, { order: { id: 'ord_1', status: { stage: 'Complete', details: {} }, shipments: [{ status: 'Shipped', carrier: { name: 'DHL' }, tracking: { number: 'TR9', url: 'https://track.test/TR9' } }] } }];
   }
@@ -84,7 +87,7 @@ const upload = async (id, w, h) => {
   return r;
 };
 const sale = async (id) => (await ok('GET', 'shop')).photos.find((p) => p.id === id);
-const buyer = { name: 'דנה כהן', email: 'dana@example.com', phone: '050-1234567', street: 'הרצל 10', unit: 'דירה 3', city: 'תל אביב', zip: '6688312', note: '' };
+const buyer = { country: 'IL', name: 'דנה כהן', email: 'dana@example.com', phone: '050-1234567', street: 'הרצל 10', unit: 'דירה 3', city: 'תל אביב', zip: '6688312', note: '' };
 const bag = (o = {}) => ({ items: [{ photo: 'atrium', size: '50x70', frame: 'black', qty: 1 }], customer: buyer, terms: true, total: 690, ...o });
 const buy = async (o) => { const r = await ok('POST', 'checkout', bag(o)); await ok('POST', 'capture', { order: r.order }); return r.order; };
 const config = (o) => ok('PUT', 'admin/settings', o);
@@ -170,10 +173,11 @@ test('the metadata keeps the colour profile and every pixel', () => {
 });
 
 test('the server decides the price and checks the order', async () => {
-  await config({ costs: { '50x70': 7777.5 } });
-  assert.equal((await ok('GET', 'admin/state')).settings.costs['50x70'], 7777.5);
+  await config({ costs: { il: { '50x70': 7777.5 } } });
+  assert.equal((await ok('GET', 'admin/state')).settings.costs.il['50x70'], 7777.5);
   assert.doesNotMatch(JSON.stringify(await ok('GET', 'shop')), /7777/, 'customers do not see what the supplier takes');
-  await no(400, 'PUT', 'admin/settings', { costs: { '50x70': -1 } });
+  await no(400, 'PUT', 'admin/settings', { costs: { il: { '50x70': -1 } } });
+  await no(400, 'PUT', 'admin/settings', { prices: { us: { '50x70': 1.5 } } });
   await no(409, 'POST', 'checkout', bag({ total: 1 }));
   await no(400, 'POST', 'checkout', bag({ terms: false }));
   await no(400, 'POST', 'checkout', bag({ items: [{ photo: 'atrium', size: '50x70', frame: 'black', qty: 0.5 }] }));
@@ -215,7 +219,7 @@ test('an Israeli studio gets a paid order by itself, and the customer hears abou
   assert.equal((await ok('GET', 'order/' + id)).step, 'production');
   await form({ status: 'shipped', carrier: 'שליח', tracking: 'IL55<b>', url: 'javascript:alert(1)' });
   const o = await ok('GET', 'order/' + id);
-  assert.deepEqual([o.step, o.tracking, o.trackingUrl], ['shipped', 'IL55<b>', undefined]);
+  assert.deepEqual([o.step, o.tracking, o.trackingUrl], ['shipped', 'IL55<b>', null]);
   assert.match(mails('dana@example.com')[1].body.html, /IL55&#60;b&#62;/);
   assert.equal((await shop.fetch(file)).status, 200);
   await db.prepare('UPDATE orders SET shipped_at=? WHERE id=?').bind(Date.now() - 15 * 24 * H, id).run();
@@ -323,10 +327,10 @@ test('test orders never reach the studio', async () => {
 
 test('Prodigi: check, order with a white mat, tracking', async () => {
   await db.prepare('DELETE FROM hits').run(); // these tests buy more than one visitor may in ten minutes
-  const c = await ok('POST', 'admin/check/prodigi', {});
+  const c = await ok('POST', 'admin/check/prodigi/il', {});
   assert.ok(c.sizes.length === 6 && c.sizes.every((s) => s.ok), JSON.stringify(c.sizes));
   await config({ supplier: 'prodigi' });
-  assert.equal((await ok('GET', 'shop')).abroad, true);
+  assert.equal((await ok('GET', 'shop')).madeAbroad, true);
   await no(400, 'POST', 'checkout', bag());
   seen = [];
   const id = await buy({ customer: { ...buyer, name: 'Dana Cohen', street: 'Herzl 10', unit: '', city: 'Tel Aviv' }, items: [{ photo: 'atrium', size: '30x40', frame: 'oak', qty: 1 }], total: 390 });
@@ -383,9 +387,190 @@ test('receipts go out once, and a failure does not stop the order', async () => 
   await config({ receipts: { on: false }, business: { vat: false } });
 });
 
-test('only the shop’s own sites may call the server from a browser', async () => {
-  assert.equal((await api('GET', 'shop', undefined, { origin: 'https://site.test' })).headers.get('access-control-allow-origin'), 'https://site.test');
-  assert.equal((await api('GET', 'shop', undefined, { origin: 'https://evil.test' })).headers.get('access-control-allow-origin'), null);
+const john = { country: 'US', name: 'John Smith', email: 'john@example.com', phone: '+1 (212) 555-0100', street: '10 Main Street', unit: 'Apt 4', city: 'New York', state: 'NY', zip: '10001', note: '' };
+const abroad = (o = {}) => bag({ customer: john, lang: 'en', total: 320, ...o });
+const english = async (...a) => (await (await api(...a)).json()).en;
+
+test('a market abroad opens only when it is ready, and only for sizes that are made there and leave a profit', async () => {
+  await db.prepare('DELETE FROM hits').run();
+  assert.deepEqual(Object.keys((await ok('GET', 'shop')).prices), ['il'], 'only Israel is open at first');
+  assert.match(await no(409, 'POST', 'checkout', abroad()), /לא שולחים למדינה/);
+  assert.match(await no(409, 'PUT', 'admin/settings', { markets: { us: true } }), /ארצות הברית: שם וכתובת העסק באנגלית, בדיקת עלויות/);
+  await config({ business: { nameEn: 'Example Prints', addressEn: '1 Road, Tel Aviv, Israel' } });
+  plan.prodigi = ({ path, body }) => {
+    if (path !== 'quotes') return null;
+    const q = quote(body, 'US', 40, 20);
+    q.quotes[0].shipments = body.items[0].sku.endsWith('20X28') ? [] : [{ fulfillmentLocation: {} }];
+    return [200, q];
+  };
+  assert.deepEqual((await ok('POST', 'admin/check/prodigi/us', {})).sizes.map((z) => z.cost), Array(6).fill(undefined), 'not when Prodigi does not say where it is made');
+  // One size is made in Britain, one costs more than its price, and one has no price.
+  plan.prodigi = ({ path, body }) => path === 'quotes' && body.items[0].sku.endsWith('28X40') ? [200, quote(body, 'GB', 90, 40)] : path === 'quotes' && body.items[0].sku.endsWith('12X12') ? [200, quote(body, 'US', 200, 40)] : null;
+  const c = await ok('POST', 'admin/check/prodigi/us', {});
+  plan = {};
+  assert.deepEqual(c.sizes.map((z) => z.cost), [65, 65, undefined, 260, 65, 65], 'with American sales tax');
+  assert.match(c.sizes[2].note, /מחוץ לאזור/);
+  await config({ markets: { us: true }, prices: { us: { '40x40': 0 } } });
+  assert.deepEqual((await sale('atrium')).sizes, { il: ['30x40', '50x70', '70x100'], us: ['30x40', '50x70'] });
+  await no(409, 'POST', 'checkout', abroad({ items: [{ photo: 'atrium', size: '70x100', frame: 'black', qty: 1 }], total: 540 }));
+  await upload('beach', 6000, 6000);
+  assert.deepEqual((await sale('beach')).sizes.us, ['50x50'], 'not at a loss, and not without a price');
+
+  assert.equal((await ok('POST', 'admin/check/prodigi/eu', {})).sizes[0].cost, 70, 'the dearest of the countries asked about');
+  assert.match(await no(409, 'PUT', 'admin/settings', { markets: { eu: true } }), /מספר מע״מ באיחוד האירופי/);
+  await config({ markets: { eu: true }, business: { euVat: 'NL000000000B01' } });
+  assert.match(await no(409, 'PUT', 'admin/settings', { business: { euVat: '' } }), /מספר מע״מ/, 'and it cannot be taken away while Europe is open');
+  assert.deepEqual(Object.keys((await ok('GET', 'shop')).prices), ['il', 'us', 'eu']);
+  assert.doesNotMatch(JSON.stringify(await ok('GET', 'shop')), /"costs"/);
+});
+
+test('an American pays in dollars, reads English, and gets a print that is made in America', async () => {
+  for (const [bad, field] of [[{ state: 'XX' }, 'State'], [{ state: 'AK' }, 'State'], [{ zip: '1234' }, 'ZIP code'], [{ street: 'Main Street' }, 'Street'], [{ phone: '12' }, 'Phone']]) assert.match(await english('POST', 'checkout', abroad({ customer: { ...john, ...bad } })), new RegExp(`Please check the field "${field}`));
+  assert.match(await english('POST', 'checkout', abroad({ customer: { ...john, name: 'דנה כהן' } })), /Latin letters/);
+  assert.match(await english('POST', 'checkout', abroad({ total: 690 })), /price has changed/, 'the Israeli price does not pass for dollars');
+  assert.match(await english('POST', 'checkout', abroad({ customer: { ...john, country: 'CA' } })), /do not deliver/);
+  seen = [];
+  const id = await buy(abroad());
+  await until(async () => (await row(id)).status === 'sent');
+  const pay = seen.find((c) => c.path === 'v2/checkout/orders').body, print = seen.find((c) => c.svc === 'prodigi' && c.path === 'orders').body;
+  assert.deepEqual(pay.purchase_units[0].amount.breakdown.item_total, { currency_code: 'USD', value: '320.00' });
+  assert.deepEqual(pay.purchase_units[0].shipping.address, { address_line_1: '10 Main Street', address_line_2: 'Apt 4', admin_area_2: 'New York', admin_area_1: 'NY', postal_code: '10001', country_code: 'US' });
+  assert.equal(pay.application_context.locale, 'en-US');
+  assert.deepEqual(print.recipient.address, { line1: '10 Main Street', line2: 'Apt 4', postalOrZipCode: '10001', countryCode: 'US', townOrCity: 'New York', stateOrCounty: 'NY' });
+  assert.equal(mails('studio@example.com').length, 0, 'the Israeli studio has nothing to do with it');
+  const { subject, html } = mails('john@example.com')[0].body;
+  assert.match(subject, /^Your order C\d+$/);
+  assert.match(html, /Atrium, 20\u200e×\u200e28 in, black frame/);
+  assert.match(html, /Total: \$320, delivery included/);
+  assert.match(html, /Example Prints, Business no\. 123, 1 Road, Tel Aviv, Israel/);
+  assert.ok(html.includes(`/en#order-${id}`));
+  assert.doesNotMatch(html, /[א-ת]/, 'no Hebrew in an English mail');
+  assert.deepEqual([(await ok('GET', 'order/' + id)).currency, (await ok('GET', 'order/' + id)).items[0].en], ['USD', 'Atrium']);
+  await cron();
+  assert.doesNotMatch(mails('john@example.com')[1].body.html, /[א-ת]/);
+
+  const w = await ok('POST', 'checkout', abroad());
+  paypal.set(w.paypal, { currency_code: 'ILS', value: '320.00' });
+  assert.equal((await api('POST', 'capture', { order: w.order })).status, 500, '320 shekels are not 320 dollars');
+  assert.equal((await row(w.order)).status, 'new');
+  await db.prepare('DELETE FROM orders WHERE id=?').bind(w.order).run();
+});
+
+test('Europe: euros, its own postcodes, and a receipt without Israeli VAT', async () => {
+  const emma = { ...john, country: 'DE', name: 'Emma Müller', email: 'emma@example.com', street: 'Hauptstraße 5', city: 'Köln', state: '', zip: 'D-50667' };
+  const order = (o) => abroad({ customer: { ...emma, ...o }, total: 299 });
+  assert.match(await english('POST', 'checkout', order({ zip: '5066' })), /Postcode/);
+  await config({ receipts: { on: true } });
+  seen = [];
+  const id = await buy(order());
+  await until(async () => (await row(id)).status === 'sent');
+  const print = seen.find((c) => c.svc === 'prodigi' && c.path === 'orders').body, doc = seen.find((c) => c.path === 'documents').body;
+  assert.deepEqual([print.recipient.address.countryCode, print.recipient.address.stateOrCounty, print.recipient.name], ['DE', undefined, 'Emma Müller']);
+  assert.deepEqual([doc.currency, doc.lang, doc.vatType, doc.payment[0].price, doc.client.country], ['EUR', 'en', 1, 299, 'DE']);
+  assert.match(mails('emma@example.com')[0].body.html, /50\u200e×\u200e70 cm/, 'centimetres in Europe');
+  assert.match(mails('emma@example.com')[0].body.html, /EU VAT NL000000000B01/);
+  await config({ receipts: { on: false } });
+  await cron();
+});
+
+test('every week the shop asks Prodigi again, and drops what no longer pays', async () => {
+  const age = async (d) => { const { value } = await db.prepare("SELECT value FROM settings WHERE key='shop'").first(), s = JSON.parse(value); s.checked.us = Date.now() - d * 24 * H; await db.prepare("UPDATE settings SET value=? WHERE key='shop'").bind(JSON.stringify(s)).run(); };
+  seen = [];
+  await age(6); await cron();
+  assert.equal(seen.filter((c) => c.path === 'quotes').length, 0);
+  await config({ open: false });
+  await age(8); await cron();
+  assert.equal(seen.filter((c) => c.path === 'quotes').length, 0, 'a closed shop does not ask');
+  await config({ open: true });
+  plan.prodigi = () => [500, {}];
+  await age(8); await cron();
+  assert.deepEqual((await sale('atrium')).sizes.us, ['30x40', '50x70'], 'a Prodigi that is down changes nothing');
+  plan.prodigi = ({ path, body }) => path === 'quotes' && body.items[0].sku.endsWith('20X28') ? [200, quote(body, 'US', 150, 200)] : null;
+  seen = [];
+  await age(8); await cron(); await cron();
+  plan = {};
+  assert.deepEqual((await sale('atrium')).sizes.us, ['30x40', '70x100'], 'one size no longer pays, another is now made there');
+  assert.equal(mails('owner@example.com').length, 1);
+  assert.match(mails('owner@example.com')[0].body.html, /הוסרו מהמכירה: 50x70/);
+  assert.match(mails('owner@example.com')[0].body.subject, /לארצות הברית/);
+  await ok('POST', 'admin/check/prodigi/us', {});
+  assert.deepEqual((await sale('atrium')).sizes.us, ['30x40', '50x70', '70x100']);
+
+  // Prices from Prodigi's test system mean nothing for real sales, and the other way round.
+  await config({ mode: 'test' });
+  assert.match(await no(409, 'PUT', 'admin/settings', { open: true }), /ארצות הברית: בדיקת עלויות/);
+  await config({ mode: 'live' });
+  assert.match(await no(409, 'PUT', 'admin/settings', { open: true }), /ארצות הברית: בדיקת עלויות/);
+  for (const m of ['us', 'eu']) await ok('POST', 'admin/check/prodigi/' + m, {});
+  await config({ open: true });
+});
+
+test('a customer can cancel on the site, and gets a dated answer', async () => {
+  await db.prepare('DELETE FROM hits').run();
+  seen = [];
+  const id = await buy(), { no: number } = await ok('GET', 'order/' + id);
+  await until(async () => (await row(id)).status === 'sent');
+  const notice = { no: number, email: 'dana@example.com', name: 'דנה כהן' };
+  await no(409, 'POST', `admin/orders/${id}/refunded`, {});
+  assert.match(await english('POST', 'cancel', { ...notice, email: 'someone@example.com' }), /could not find an order/);
+  assert.equal((await ok('GET', 'order/' + id)).cancel, undefined);
+  assert.deepEqual(await crowd(6, 'cancel', { ...notice, no: ' ' + number.toLowerCase(), email: 'Dana@Example.com' }), Array(6).fill(200));
+  await until(() => mails('owner@example.com').length > 0);
+  await new Promise((done) => setTimeout(done, 200));
+  const got = mails('dana@example.com').filter((m) => /הודעת הביטול/.test(m.body.subject));
+  assert.equal(got.length, 1);
+  assert.match(got[0].body.html, new RegExp(`הודעת ביטול של דנה כהן להזמנה ${number}, נשלחה ב-.*20\\d\\d`));
+  assert.equal(mails('owner@example.com').length, 1);
+  assert.match(mails('owner@example.com')[0].body.html, /כבר אצל הספק.*בעסקה CAP-/);
+  assert.deepEqual([(await row(id)).status, (await ok('GET', 'order/' + id)).cancel > 0], ['sent', true], 'the supplier already has it, so a person has to stop it');
+  // News from the supplier must not wipe the notice, and once the money is back the owner closes the order.
+  await ok('POST', `admin/orders/${id}/shipped`, {});
+  assert.ok((await ok('GET', 'order/' + id)).cancel > 0);
+  await no(409, 'POST', `admin/orders/${id}/cancel`, {});
+  await ok('POST', `admin/orders/${id}/refunded`, {});
+  assert.equal((await ok('GET', 'order/' + id)).step, 'cancelled');
+
+  // Nobody has started on this one yet: it stops by itself.
+  plan.resend = (c) => c.body.to?.[0] === 'studio@example.com' && [500, {}];
+  const two = await buy();
+  await until(async () => (await row(two)).attempts === 1);
+  plan = {};
+  await ok('POST', 'cancel', { ...notice, no: (await ok('GET', 'order/' + two)).no });
+  assert.equal((await row(two)).status, 'cancelled');
+  await db.prepare('UPDATE orders SET next_try=0 WHERE id=?').bind(two).run();
+  await cron();
+  assert.equal((await row(two)).status, 'cancelled');
+
+  // And this one is cancelled in the very moment that it is on its way to a studio that does not answer.
+  plan.resend = async (c) => {
+    if (c.body.to?.[0] !== 'studio@example.com') return null;
+    const { no: n } = await db.prepare('SELECT no FROM orders ORDER BY no DESC LIMIT 1').first();
+    await ok('POST', 'cancel', { ...notice, no: 'C' + (1000 + n) });
+    return [500, {}];
+  };
+  const three = await buy();
+  await until(async () => (await row(three)).attempts === 1);
+  plan = {}; seen = [];
+  assert.equal((await row(three)).status, 'cancelled');
+  await db.prepare("UPDATE orders SET next_try=0, locked=0, status='sending' WHERE id=?").bind(three).run();
+  await cron();
+  assert.equal(mails('studio@example.com').length, 0, 'it does not go out on the next try');
+  let last;
+  for (let n = 0; n < 9; n++) last = (await api('POST', 'cancel', { ...notice, no: 'C1001', email: 'guess@example.com' })).status;
+  assert.equal(last, 429, 'nobody can go through all the numbers');
+});
+
+test('the pages carry the address they are served from, whatever the domain', async () => {
+  const at = new URL(base).origin;
+  for (const [path, lang] of [['/', 'he'], ['/en', 'en']]) {
+    const html = await (await shop.fetch(path)).text();
+    assert.ok(html.includes(`<html lang="${lang}"`), path);
+    for (const part of [`property="og:image" content="${at}/img/og`, `rel="canonical" href="${at}${path}"`, `hreflang="en" href="${at}/en"`, `hreflang="he" href="${at}/"`]) assert.ok(html.includes(part), `${path}: ${part}`);
+    assert.doesNotMatch(html, /github\.io\/prints/);
+  }
+  assert.match(await (await shop.fetch('/s/atrium/en')).text(), /<html lang="en">.*Atrium.*\/en#p-atrium/s);
+  assert.match(await (await shop.fetch('/s/atrium')).text(), /dir="rtl".*אטריום.*\/#p-atrium/s);
+  for (const path of ['server/index.js', 'wrangler.jsonc', 'package.json', 'README.md', 'test/shop.test.js', '.dev.vars.example', 'node_modules/wrangler/package.json']) assert.equal((await shop.fetch('/' + path)).status, 404, path + ' stays off the site');
 });
 
 test('password guessing is stopped', async () => {

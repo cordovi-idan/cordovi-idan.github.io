@@ -25,11 +25,14 @@ a [dir=ltr],a[dir=ltr]{white-space:nowrap}
 /* header */
 .note{background:var(--ink);color:#fff;text-align:center;padding:8px var(--gut);font-size:16px}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(14px,3vw,36px);padding:10px var(--gut);background:#fff;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:11px;margin-left:auto;text-decoration:none;font:700 21px/1 var(--head);direction:ltr;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto;text-decoration:none;font:700 21px/1 var(--head);direction:ltr;white-space:nowrap}
+[dir=rtl] .brand{margin:0 0 0 auto}
 .brand svg{width:27px;height:35px}
 header nav{display:flex;gap:clamp(14px,2.4vw,30px)}
 header nav a{text-decoration:none;padding-block:10px}
 header nav a:hover{text-decoration:underline}
+.lang{padding-block:10px}
+.lang span+span{display:none}
 .bag{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;background:var(--ink);color:#fff;font-weight:600}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-weight:600;text-decoration:none;transition:background .15s,color .15s}
@@ -63,6 +66,10 @@ header nav a:hover{text-decoration:underline}
 .filter label:has(:checked){background:var(--ink);color:#fff}
 .filter label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
 .filter input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+/* where the parcel goes */
+.to{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font:400 17px/1.4 var(--body)}
+.to select{max-width:100%;min-height:44px;padding:0 10px;border:1px solid var(--ink);border-radius:0;background:#fff}
+.price{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}
 /* Rows of equal height: each work grows in step with its own proportions. */
 .wall{display:flex;flex-wrap:wrap;gap:clamp(40px,5vw,72px) clamp(20px,3.4vw,52px)}
 .wall::after{content:"";flex:1e6 1 0}
@@ -104,6 +111,7 @@ details[open] summary::after{content:"–"}
 details p{padding:0 0 20px;max-width:62ch}
 footer{display:flex;flex-wrap:wrap;gap:20px 56px;justify-content:space-between;align-items:start;padding:44px var(--gut);background:var(--wall)}
 footer .brand{width:max-content}
+#business bdi,[data-seller] bdi{display:inline-block}
 footer ul{list-style:none;margin:0;padding:0}
 footer li a{display:inline-block;padding-block:6px}
 
@@ -139,7 +147,7 @@ legend{padding:0;margin-bottom:10px;font-weight:600}
 .sw .i-white{border-color:#fff;outline:1px solid #999;background:#e8e8e8}
 .sw .i-oak{border-color:#bd9a6b}
 .price{font:700 34px/1 var(--head)}
-.price small{display:block;margin-top:9px;font:400 17px/1.4 var(--body);color:var(--soft)}
+.price small{flex-basis:100%;font:400 17px/1.4 var(--body);color:var(--soft)}
 .go{display:grid;gap:14px}
 .links{display:flex;flex-wrap:wrap;gap:4px 24px}
 .links button,.links a{min-height:44px;display:inline-flex;align-items:center;border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:.22em}
@@ -168,8 +176,9 @@ dialog[open]{display:flex;flex-direction:column}
 .form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 14px}
 .form label{grid-column:span 3;display:grid;gap:5px;align-content:start}
 .form .w{grid-column:1/-1}.form .n{grid-column:span 2}.form .m{grid-column:span 4}
-.form input:not([type=checkbox]){width:100%;min-height:50px;padding:0 13px;border:1px solid #767676;border-radius:0;background:#fff;font-size:18px}
-.form input:user-invalid,.form .bad{border:2px solid var(--ink)!important}
+.narrow{max-width:560px;margin-top:28px}
+.form input:not([type=checkbox]),.form select{width:100%;min-height:50px;padding:0 13px;border:1px solid #767676;border-radius:0;background:#fff;font-size:18px}
+.form :user-invalid,.form .bad{border:2px solid var(--ink)!important}
 .form .check{grid-column:1/-1;display:flex;gap:12px;align-items:start}
 .check input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--ink);flex:none}
 .side{background:#f1f1f1;padding:clamp(20px,2.6vw,32px);display:grid;gap:18px}
@@ -205,6 +214,10 @@ dialog[open]{display:flex;flex-direction:column}
   header nav{display:none}
 }
 @media(max-width:560px){
+  header{gap:16px}
+  .lang{min-width:32px;text-align:center}
+  .lang span{display:none}
+  .lang span+span{display:inline}
   .wall{gap:40px 22px}
   .wall::after{display:none}
   .work{--h:206px;flex-basis:calc(var(--r)*var(--h))}

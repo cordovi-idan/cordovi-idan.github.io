@@ -16,15 +16,17 @@ export const checkReceipts = async (env, s) => { await token(env, s.mode); retur
 
 export async function issue(env, s, o) {
   const t = await token(env, o.mode);
+  const { market, currency, lang, customer: c, items } = o.data, about = lang === 'en' ? 'Order ' + orderNo(o) : 'הזמנה ' + orderNo(o);
   const date = new Date(o.paid_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
   const r = await call((env.MORNING_BASE || API[o.mode]) + '/documents', {
     method: 'POST',
     headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' },
     body: JSON.stringify({
-      type: s.business.vat ? 320 : 400, lang: 'he', currency: 'ILS', vatType: 0, date, description: 'הזמנה ' + orderNo(o), remarks: 'הזמנה ' + orderNo(o),
-      client: { name: o.data.customer.name, emails: [o.data.customer.email], phone: o.data.customer.phone, add: false },
-      income: o.data.items.map((i) => ({ description: itemLine({ ...i, qty: 1 }), quantity: i.qty, price: i.price, currency: 'ILS', vatType: 1 })),
-      payment: [{ date, type: 5, price: o.total, currency: 'ILS', transactionId: o.capture }],
+      // Goods that never pass through Israel are outside its VAT: vatType 1 is an exempt document.
+      type: s.business.vat ? 320 : 400, lang, currency, vatType: market === 'il' ? 0 : 1, date, description: about, remarks: about,
+      client: { name: c.name, emails: [c.email], phone: c.phone, country: c.country, add: false },
+      income: items.map((i) => ({ description: itemLine({ ...i, qty: 1 }, o.data), quantity: i.qty, price: i.price, currency, vatType: 1 })),
+      payment: [{ date, type: 5, price: o.total, currency, transactionId: o.capture }],
     }),
   });
   if (!r.ok) throw new Error('מורנינג לא הפיק את הקבלה: ' + (r.body.errorMessage || r.status));
