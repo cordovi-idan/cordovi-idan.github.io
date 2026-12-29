@@ -1,0 +1,41 @@
+{
+  "rights": {
+    "owner": "Idan Cordovi",
+    "notice": "Copyright Idan Cordovi. All rights reserved.",
+    "terms": "No downloading, copying, printing, distribution or commercial use without prior written permission from Idan Cordovi.",
+    "page": "https://cordovi-idan.github.io/prints/terms.html#rights"
+  },
+  "mat": 5,
+  "minDpi": 150,
+  "frames": [
+    { "id": "black", "name": "שחור", "she": "שחורה" },
+    { "id": "white", "name": "לבן", "she": "לבנה" },
+    { "id": "oak", "name": "עץ טבעי", "she": "מעץ טבעי" }
+  ],
+  "sizes": [
+    { "id": "30x40", "square": false, "frame": [30, 40], "image": [20, 30], "price": 390 },
+    { "id": "50x70", "square": false, "frame": [50, 70], "image": [40, 60], "price": 690 },
+    { "id": "70x100", "square": false, "frame": [70, 100], "image": [60, 90], "price": 1190 },
+    { "id": "30x30", "square": true, "frame": [30, 30], "image": [20, 20], "price": 340 },
+    { "id": "40x40", "square": true, "frame": [40, 40], "image": [30, 30], "price": 450 },
+    { "id": "50x50", "square": true, "frame": [50, 50], "image": [40, 40], "price": 590 }
+  ],
+  "deliveryText": "עד 21 ימי עסקים",
+  "photos": [
+    {"id": "atrium", "title": "אטריום", "place": "", "shape": "portrait", "tone": "bw", "alt": "מבט מלמטה אל חצר פנימית מעוגלת עם תקרת זכוכית, בשחור לבן", "source": "IMG_8350"},
+    {"id": "last-light", "title": "שחיין, אור אחרון", "place": "", "shape": "portrait", "tone": "color", "alt": "שחיין לבדו בים כחול עם השתקפויות זהובות", "source": "COR07014"},
+    {"id": "wing", "title": "כנף", "place": "", "shape": "landscape", "tone": "bw", "alt": "קצה כנף מטוס מואר מעל עננים, על רקע שמיים שחורים", "source": "IMG_8425"},
+    {"id": "beach", "title": "פותחים חוף", "place": "", "shape": "square", "tone": "color", "alt": "אדם בכובע קש נועץ שמשייה בחול בין שורות של שמשיות כחולות", "source": "COR06639"},
+    {"id": "bica", "title": "הפוניקולר בביקה", "place": "ליסבון", "shape": "landscape", "tone": "color", "alt": "קרון פוניקולר צהוב ולבן ברחוב תלול בליסבון", "source": "COR08810"},
+    {"id": "etoile", "title": "זוג מול שער הניצחון", "place": "פריז", "shape": "portrait", "tone": "color", "alt": "זוג בבגדי חתונה באמצע הכביש מול שער הניצחון", "source": "DSC01355"},
+    {"id": "hatira", "title": "חתירה", "place": "", "shape": "square", "tone": "bw", "alt": "שחיין חתירה בים גלי, צילום מלמעלה בשחור לבן", "source": "COR07000"},
+    {"id": "boat", "title": "על הסירה", "place": "", "shape": "landscape", "tone": "bw", "alt": "ילד עומד על חרטום של סירה קטנה וזרועו מונפת, בשחור לבן", "source": "AA032"},
+    {"id": "gull", "title": "שחף", "place": "", "shape": "portrait", "tone": "color", "alt": "שחף מרחף ליד יד מושטת, על רקע כהה", "source": "COR06483"},
+    {"id": "chapel", "title": "קפלה בין עצי הזית", "place": "", "shape": "square", "tone": "color", "alt": "קפלה קטנה עם גג כתום בתוך מטע זיתים", "source": "COR06486"},
+    {"id": "warsaw", "title": "השתקפות", "place": "ורשה", "shape": "landscape", "tone": "color", "alt": "קו הרקיע של ורשה משתקף בחזית זכוכית בשעת ערב", "source": "COR09142"},
+    {"id": "bridge", "title": "על הגשר", "place": "פריז", "shape": "portrait", "tone": "color", "alt": "אישה חולפת בתנועה על גשר, ומאחוריה מגדל אייפל", "source": "DSC01380"},
+    {"id": "flock", "title": "עדר", "place": "", "shape": "square", "tone": "color", "alt": "כבשים רועות בשורה על מדרון ירוק", "source": "COR06502"},
+    {"id": "circle", "title": "דרך העיגול", "place": "", "shape": "landscape", "tone": "color", "alt": "ילד ואישה עם עגלה נראים דרך פתח עגול", "source": "COR09455"},
+    {"id": "ball", "title": "עם הכדור", "place": "", "shape": "portrait", "tone": "color", "alt": "כלב חום יושב באחו פורח עם כדור בפה", "source": "DSC02886"}
+  ]
+}

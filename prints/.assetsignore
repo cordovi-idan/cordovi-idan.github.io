@@ -1,0 +1,11 @@
+.git*
+.assetsignore
+.wrangler
+.dev.vars*
+node_modules
+server
+test
+wrangler.jsonc
+package.json
+package-lock.json
+README.md

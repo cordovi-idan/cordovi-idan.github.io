@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cordovi Prints</title>
+<meta name="description" content="צילומים של עידן קורדובי, מודפסים וממוסגרים עם פספרטו לבן, עם משלוח עד הבית.">
+<meta property="og:title" content="Cordovi Prints">
+<meta property="og:description" content="צילומים ממוסגרים עם פספרטו לבן, עד הבית.">
+<meta property="og:image" content="https://cordovi-idan.github.io/prints/img/og.jpg">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/miriam-he.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#gallery">דילוג לתמונות</a>
+<div class="note" id="note" role="status" hidden></div>
+<header>
+  <a class="brand" href="#top" aria-label="Cordovi Prints, לדף הראשי">
+    <svg viewBox="0 0 24 31" aria-hidden="true"><path fill="#fff" stroke="#000" stroke-width="3" d="M1.500 1.500h21v28h-21z"/><path d="M7 7h10v14.500H7z"/></svg>
+    <span>Cordovi Prints</span>
+  </a>
+  <nav aria-label="ראשי"><a href="#gallery">התמונות</a><a href="#framing">המסגור</a><a href="#questions">שאלות</a></nav>
+  <button class="bag" id="bag" type="button">סל <span id="count">0</span></button>
+</header>
+
+<main id="home">
+  <section class="hero" id="top">
+    <div>
+      <h1>צילומים ממוסגרים, מוכנים לתלייה</h1>
+      <p>צילומים של עידן קורדובי, מודפסים על נייר אמנות, עם פספרטו לבן ומסגרת. מגיעים עד הבית.</p>
+      <a class="btn" href="#gallery">לכל התמונות</a>
+    </div>
+    <div class="hang" id="hang"></div>
+  </section>
+
+  <section class="band" id="gallery" aria-labelledby="gh">
+    <div class="top">
+      <h2 id="gh">התמונות</h2>
+      <fieldset class="filter" id="filter"><legend class="sr">סינון</legend></fieldset>
+    </div>
+    <div class="wall" id="wall"></div>
+  </section>
+
+  <section class="band layers" id="framing" aria-labelledby="fh">
+    <h2 id="fh">מה יש בתוך המסגרת</h2>
+    <p class="intro">הפספרטו הלבן מרחיק את הצילום מהמסגרת ונותן לו אוויר. הוא זהה בכל המידות: חמישה ס״מ מכל צד.</p>
+    <ul class="stack">
+      <li><div class="sheet"><i class="l-frame"></i></div><div><b>מסגרת</b>שחורה, לבנה או עץ טבעי. חזית של 2 ס״מ.</div></li>
+      <li><div class="sheet"><i class="l-glass"></i></div><div><b>חזית שקופה</b>אקרילית. קלה מזכוכית ולא מתנפצת במשלוח.</div></li>
+      <li><div class="sheet"><i class="l-mat"></i></div><div><b>פספרטו לבן</b>קרטון ללא חומצה, שלא מצהיב את ההדפס.</div></li>
+      <li><div class="sheet"><i class="l-print"></i></div><div><b>ההדפס</b>נייר אמנות מט, בלי ברק ובלי השתקפויות.</div></li>
+      <li><div class="sheet"><i class="l-back"></i></div><div><b>גב ותלייה</b>סגור ומוכן. נשאר רק לתקוע מסמר.</div></li>
+    </ul>
+  </section>
+
+  <section class="band two" id="questions">
+    <div>
+      <h2>מההזמנה עד הקיר</h2>
+      <ol class="steps">
+        <li><b>בוחרים תמונה, מידה ומסגרת</b>כל תמונה מוצגת גם על קיר עם ספה, בקנה מידה אמיתי.</li>
+        <li><b>אנחנו מדפיסים וממסגרים</b>כל הזמנה מיוצרת במיוחד. אין מלאי שמחכה במחסן.</li>
+        <li><b>שליח מביא עד הדלת</b><span data-delivery></span>, עם קישור למעקב.</li>
+      </ol>
+    </div>
+    <div>
+      <details open><summary>מה כלול במחיר?</summary><p>ההדפס, הפספרטו, המסגרת, האריזה והמשלוח בישראל. אין תוספות בקופה.</p></details>
+      <details><summary>המידה היא של התמונה או של המסגרת?</summary><p>של המסגרת. מסגרת 50&lrm;×&lrm;70 ס״מ מכילה צילום של 40&lrm;×&lrm;60 ס״מ ופספרטו של 5 ס״מ מכל צד. ליד כל מידה כתוב גם גודל הצילום.</p></details>
+      <details><summary>מה קורה אם התמונה הגיעה פגומה?</summary><p>שולחים לנו צילום של הנזק תוך 7 ימים, ואנחנו שולחים תמונה חדשה בלי עלות.</p></details>
+      <details><summary>אפשר להתחרט?</summary><p>כן. אפשר לבטל עד 14 יום מקבלת התמונה, לפי <a href="terms.html#cancel">תנאי הביטול</a>.</p></details>
+      <details><summary>אפשר להזמין מידה אחרת או תמונה שלא מופיעה כאן?</summary><p>בדרך כלל כן. כותבים לנו ב<a href="https://wa.me/972529434139">ווטסאפ</a> ונבדוק.</p></details>
+    </div>
+  </section>
+</main>
+<main id="view" hidden></main>
+
+<footer>
+  <div>
+    <a class="brand" href="#top" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 31"><path fill="#fff" stroke="#000" stroke-width="3" d="M1.500 1.500h21v28h-21z"/><path d="M7 7h10v14.500H7z"/></svg><span>Cordovi Prints</span></a>
+    <p id="business" style="margin-top:14px"></p>
+    <p dir="ltr" lang="en" style="text-align:right">© Idan Cordovi. All rights reserved.</p>
+  </div>
+  <ul>
+    <li><a href="https://wa.me/972529434139">ווטסאפ <span dir="ltr">052-943-4139</span></a></li>
+    <li><a href="https://www.instagram.com/idancordovi/">אינסטגרם</a></li>
+    <li><a href="https://cordovi-idan.github.io/">עידן קורדובי, האתר הראשי</a></li>
+  </ul>
+  <ul>
+    <li><a href="terms.html">תנאי רכישה</a></li>
+    <li><a href="terms.html#cancel">ביטולים והחזרות</a></li>
+    <li><a href="terms.html#privacy">פרטיות</a></li>
+    <li><a href="terms.html#access">הצהרת נגישות</a></li>
+  </ul>
+</footer>
+
+<dialog id="cart" aria-labelledby="ch">
+  <div class="dh"><h2 id="ch">הסל</h2><button class="x" type="button" data-close aria-label="סגירה">×</button></div>
+  <ul class="lines" id="lines"></ul>
+  <div class="df" id="cartfoot"></div>
+</dialog>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
