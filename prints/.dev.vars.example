@@ -1,2 +1,0 @@
-# Password for /admin/. At least 12 characters. It also encrypts the saved API keys.
-ADMIN_PASSWORD=
